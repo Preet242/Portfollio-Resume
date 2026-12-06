@@ -33,7 +33,6 @@
   <!-- <meta name="msvalidate.01" content="PASTE_BING_WEBMASTER_TOKEN" /> -->
 
   <link rel="me" href="https://www.linkedin.com/in/preet7" />
-  <link rel="me" href="https://github.com/preetk0702" />
   <link rel="me" href="https://apweb.tech" />
   <link rel="me" href="mailto:preet@preetp.com" />
 
@@ -104,7 +103,7 @@
         "address": { "@type": "PostalAddress", "addressRegion": "GA", "addressCountry": "US" },
         "knowsLanguage": ["English", "Gujarati", "Hindi"],
         "knowsAbout": ["Data Science", "Artificial Intelligence", "AI Agents", "Microsoft Copilot Studio", "Data Analytics", "Python", "SQL", "Forecasting", "ETL", "Streamlit", "Power BI", "SAP"],
-        "sameAs": ["https://www.linkedin.com/in/preet7", "https://github.com/preetk0702", "https://apweb.tech"]
+        "sameAs": ["https://www.linkedin.com/in/preet7", "https://apweb.tech"]
       },
       {
         "@type": "WebSite",
@@ -192,8 +191,9 @@
     .rotor .rotate{font-family:var(--display);font-weight:700;color:var(--accent)}
     .rotor .caret{display:inline-block;width:3px;height:1em;background:var(--accent);margin-left:3px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
     @keyframes blink{50%{opacity:0}}
-    .heroGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:start;margin-top:34px}
-    @media (max-width:1000px){.heroGrid{grid-template-columns:1fr;gap:34px}}
+    .heroGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:end;margin-top:30px}
+    .heroGrid .rotor{margin:0 0 26px}
+    @media (max-width:1000px){.heroGrid{grid-template-columns:1fr;gap:34px;align-items:start}}
     .lede{font-size:18.5px;color:var(--muted);max-width:34em}
     .lede strong{color:var(--text);font-weight:600}
     .status{display:flex;flex-direction:column;gap:6px;margin-top:22px;font-family:var(--mono);font-size:13px;color:var(--muted)}
@@ -218,25 +218,25 @@
     .nbBar .kernel{margin-left:auto;display:flex;align-items:center;gap:6px}
     .nbBar .kernel::before{content:"";width:7px;height:7px;border-radius:50%;background:#30d158}
     .nbBar .kernel.busy::before{background:var(--code-key)}
-    .cell{display:grid;grid-template-columns:62px minmax(0,1fr);padding:14px 16px 0 0}
-    .prompt{color:var(--muted);text-align:right;padding-right:12px;white-space:nowrap;font-size:12px;padding-top:1px}
+    .cell{display:grid;grid-template-columns:66px minmax(0,1fr);padding:12px 18px 0 16px}
+    .prompt{color:var(--muted);text-align:left;padding-right:10px;white-space:nowrap;font-size:12px;padding-top:1px}
     .prompt.out{color:var(--pen)}
     .src{white-space:pre-wrap;word-break:break-word;min-height:3.3em}
     .src .k{color:var(--code-fn)}.src .y{color:var(--code-key)}
     .tcaret{display:inline-block;width:7px;height:1.1em;background:var(--accent);vertical-align:-3px;animation:blink 1s steps(1) infinite}
-    .output{padding-bottom:14px;min-height:226px}
+    .output{padding-bottom:12px;min-height:214px}
     .output table{border-collapse:collapse;width:100%}
     .output th,.output td{text-align:left;padding:5px 12px 5px 0;vertical-align:top;border-bottom:1px solid var(--line)}
     .output th{color:var(--muted);font-weight:500}
     .output td:first-child{color:var(--code-key);white-space:nowrap}
     .output .line{display:block}
     .output .dim{color:var(--muted)}.output .y{color:var(--code-key)}.output .g{color:var(--code-str)}
-    .runbar{display:flex;flex-wrap:wrap;gap:7px;padding:12px 16px 14px 74px;border-top:1px solid var(--line)}
+    .runbar{display:flex;flex-wrap:wrap;gap:7px;padding:11px 16px 12px 16px;border-top:1px solid var(--line)}
     .runbar span{color:var(--muted);font-size:12px;align-self:center;margin-right:2px}
     .runbar button{font:inherit;font-size:12.5px;color:var(--text);background:var(--panel2);border:1px solid var(--line2);border-radius:3px;padding:4px 9px;cursor:pointer}
     .runbar button:hover{border-color:var(--text)}
     .runbar button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
-    @media (max-width:560px){.nb{font-size:12.3px}.cell{grid-template-columns:52px minmax(0,1fr);padding-right:12px}.prompt{font-size:10.5px;padding-right:8px}.runbar{padding-left:14px}.runbar span{width:100%}.output td:first-child{white-space:normal}.output{min-height:250px}}
+    @media (max-width:560px){.nb{font-size:12.3px}.cell{grid-template-columns:56px minmax(0,1fr);padding:12px 12px 0 12px}.prompt{font-size:10.5px;padding-right:6px}.runbar{padding-left:14px}.runbar span{width:100%}.output td:first-child{white-space:normal}.output{min-height:250px}}
 
     /* SECTIONS */
     section.blk{padding:84px 0;border-bottom:1px solid var(--line)}
@@ -367,13 +367,12 @@
       <span class="hello">hey, I'm</span>
       <h1>PREET<span class="l2"><span class="fill">PATEL</span></span></h1>
 
-      <div class="rotor" aria-label="I build AI agents, data tools, pricing models, forecasts, dashboards, and web apps">
-        <span class="fixed" aria-hidden="true">I build</span>
-        <span class="rotate" aria-hidden="true"><span id="rotorText"></span><span class="caret"></span></span>
-      </div>
-
       <div class="heroGrid">
         <div>
+          <div class="rotor" aria-label="I build AI agents, data tools, pricing models, forecasts, dashboards, and web apps">
+            <span class="fixed" aria-hidden="true">I build</span>
+            <span class="rotate" aria-hidden="true"><span id="rotorText"></span><span class="caret"></span></span>
+          </div>
           <p class="lede">I study <strong>data science at the University of Georgia</strong>, and I'd rather build the tool than fill out the spreadsheet. Lately that means <strong>AI agents, forecasting, and small data apps</strong> that quietly save people hours every week.</p>
           <div class="status">
             <span><span class="pulse" aria-hidden="true"></span><b>Just wrapped</b> a Data Analyst internship at BMW</span>
@@ -624,7 +623,6 @@
       <div class="mailRow">
         <button class="copy" type="button" id="copyBtn">Copy email</button>
         <a class="btn ghost" href="https://www.linkedin.com/in/preet7" target="_blank" rel="noreferrer">LinkedIn</a>
-        <a class="btn ghost" href="https://github.com/preetk0702" target="_blank" rel="noreferrer">GitHub</a>
         <a class="btn ghost" href="/resume.pdf" target="_blank" rel="noreferrer">Resume (PDF)</a>
       </div>
       <div class="life">
@@ -665,7 +663,7 @@ var REDUCE=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 (function(){
   var src=document.getElementById('src'),out=document.getElementById('out'),inN=document.getElementById('inN'),outN=document.getElementById('outN'),kernel=document.getElementById('kernel');
   var btns=document.querySelectorAll('.runbar button'),n=0,timer=null;
-  var facts=['Speaks three languages: English, Gujarati, and Hindi.','Went from sandwich artist to running the whole Subway store.','Built a poker app that settles a whole table in the fewest possible payments.','Would rather diagnose his own EV than pay a shop to do it.','Built AI agents that answer benefits questions at the biggest BMW plant in the world.'];
+  var facts=['Speaks three languages: English, Gujarati, and Hindi.','Went from sandwich artist to running the whole Subway store.','Built a cloud-based poker app that runs across multiple terminals and settles the whole table in the fewest possible payments.','Loves cars and wants to own a collection someday.','Built AI agents that answer benefits questions at the biggest BMW plant in the world.','Played for a soccer team in high school.','Thinks the Ferrari Roma is the best-looking Ferrari, even though it\u2019s the entry-level one.','Broke his arm falling down the stairs in India as a kid.'];
   var fi=Math.floor(Math.random()*facts.length);
   function table(h,rows){return '<table><thead><tr><th>'+h[0]+'</th><th>'+h[1]+'</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join('')+'</tbody></table>';}
   var cells={

@@ -45,8 +45,8 @@ button,input,select{font:inherit;color:inherit}
 .top-in{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{width:34px;height:34px;flex:none}
-.top h1{font-size:38px;color:var(--gold);text-transform:uppercase;letter-spacing:.03em;text-shadow:0 2px 0 #000}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
+.top h1{white-space:nowrap;font-size:38px;color:var(--gold);text-transform:uppercase;letter-spacing:.03em;text-shadow:0 2px 0 #000}
+.pill{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
 .night .who{font-size:13px;color:var(--ink,#e8dcc4);opacity:.85;margin-top:3px;line-height:1.35}
 .bk{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
 .bk:first-child{border-top:0}
@@ -247,7 +247,8 @@ label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var
   background:#0e0b08;color:var(--gold);border:1px solid var(--gold);font-weight:700;padding:10px 16px;border-radius:999px;font-size:14px;max-width:calc(100% - 32px);
   opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
-@media (max-width:420px){ .top{padding:12px 0 10px;margin-bottom:2px} .suits{display:none} .top-in{align-items:center} .top h1{font-size:clamp(20px,6.4vw,27px);white-space:nowrap} .pill{font-size:0;gap:0;padding:7px} .logo{width:26px;height:26px} h2{font-size:34px} .big{font-size:28px} .hist{font-size:14px} .hist td,.hist th{padding-left:2px;padding-right:2px} }
+@media (max-width:760px){ .pill{font-size:0;gap:0;padding:7px} }
+@media (max-width:520px){ .top{padding:12px 0 10px;margin-bottom:2px} .suits{display:none} .top-in{align-items:center} .top h1{font-size:clamp(20px,6.4vw,27px);white-space:nowrap} .pill{font-size:0;gap:0;padding:7px} .logo{width:26px;height:26px} h2{font-size:34px} .big{font-size:28px} .hist{font-size:14px} .hist td,.hist th{padding-left:2px;padding-right:2px} }
 @media (prefers-reduced-motion: reduce){
   #toast{transition:none}.chip:active{transform:none}
   .tag.pop,.bar.grow i{animation:none}.fly{display:none}

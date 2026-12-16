@@ -53,6 +53,8 @@ button,input,select{font:inherit;color:inherit}
 .bk b{display:block;font-weight:700}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
 .dot.off{background:var(--gold)}
+.dot.lock{background:#ff6b66}
+.dot.here{background:#5aa9ff}
 .banner{margin:12px 0;padding:10px 12px;border-radius:8px;border-left:4px solid var(--gold);font-size:14px;background:rgba(0,0,0,.4)}
 
 h2{font-size:42px;color:var(--white);margin:22px 0 4px;text-transform:uppercase;letter-spacing:.02em;text-shadow:0 2px 0 rgba(0,0,0,.5)}
@@ -1300,7 +1302,7 @@ function draw(){
   $nav.innerHTML = tabs.map(function(t){
     return '<button data-a="tab" data-tab="' + t[0] + '"' + (state.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>';
   }).join('');
-  $pill.innerHTML = state.mode === 'shared' ? '<span class="dot"></span>Shared' : state.mode === 'local' ? '<span class="dot off"></span>This device only' : '<span class="dot off"></span>Connecting';
+  $pill.innerHTML = state.mode === 'shared' ? '<span class="dot"></span>Shared' : state.mode === 'local' ? '<span class="dot here"></span>This device only' : '<span class="dot off"></span>Connecting';
 
   var h = '';
   if (cloudError) h += '<div class="banner">Could not reach the shared ledger, so changes may not be saved for everyone. Check your connection and reload.</div>';
@@ -1308,7 +1310,7 @@ function draw(){
   var ready = COLS.every(function(c){ return state.loaded[c]; });
   if (state.locked){
     $nav.innerHTML = '';
-    $pill.innerHTML = '<span class="dot off"></span>Locked';
+    $pill.innerHTML = '<span class="dot lock"></span>Locked';
     $app.innerHTML = lockView();
     var pw = document.getElementById('pw'); if (pw && !state.unlocking) pw.focus();
     return;

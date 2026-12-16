@@ -247,7 +247,7 @@ label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var
   background:#0e0b08;color:var(--gold);border:1px solid var(--gold);font-weight:700;padding:10px 16px;border-radius:999px;font-size:14px;max-width:calc(100% - 32px);
   opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
-@media (max-width:520px){ .top{padding:14px 0 12px} .top h1{font-size:clamp(20px,6.4vw,27px);white-space:nowrap} .pill{font-size:12px;padding:3px 9px} .logo{width:26px;height:26px} h2{font-size:34px} .big{font-size:28px} .hist{font-size:14px} .hist td,.hist th{padding-left:2px;padding-right:2px} }
+@media (max-width:520px){ .top{padding:14px 0 12px} .top-in{flex-wrap:nowrap;align-items:center;gap:8px} .brand{flex:none;gap:7px} .top h1{font-size:clamp(16px,4.9vw,27px);white-space:nowrap} .pill{flex:0 1 auto;min-width:0;white-space:normal;text-align:left;line-height:1.15;font-size:clamp(9px,2.7vw,12px);gap:5px;padding:3px 8px} .pill .dot{flex:none} .logo{width:26px;height:26px} h2{font-size:34px} .big{font-size:28px} .hist{font-size:14px} .hist td,.hist th{padding-left:2px;padding-right:2px} }
 @media (prefers-reduced-motion: reduce){
   #toast{transition:none}.chip:active{transform:none}
   .tag.pop,.bar.grow i{animation:none}.fly{display:none}

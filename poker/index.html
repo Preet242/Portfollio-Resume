@@ -102,6 +102,10 @@ label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .stats .k{font-size:13px;color:#cfe0d0}
 .stats .v{font:800 32px/1.05 var(--display);font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 2px 0 #000}
+.bank{padding:20px 20px;border-radius:44px}
+.bank .stats{grid-template-columns:1.45fr 1fr 1fr}
+.bank .v{font-size:clamp(20px,6.4vw,30px)}
+.bank .k{white-space:nowrap}
 .felt .msg{margin-top:10px;font-size:14px;color:#cfe0d0}
 .buyins{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 10px;min-height:28px}
 .chips{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 12px}
@@ -696,6 +700,33 @@ function importData(text){
 }
 
 /* ---------- views ---------- */
+function moneyTotals(net){
+  var t = { bought: 0, paid: 0, nights: 0, best: 0, bestTitle: '', live: 0, liveNights: 0, owed: 0, settled: 0 };
+  Object.keys(state.sessions).forEach(function(sid){
+    var s = state.sessions[sid], pot = 0;
+    for (var pid in s.entries) pot += sum(s.entries[pid].buyIns);
+    if (s.status === 'closed'){
+      t.bought += pot; t.nights++;
+      if (pot > t.best){ t.best = pot; t.bestTitle = s.title || dateLabel(s.date); }
+    } else if (pot > 0){ t.live += pot; t.liveNights++; }
+  });
+  Object.keys(net).forEach(function(id){ if (net[id] > 0) t.owed += net[id]; });
+  Object.keys(state.payments).forEach(function(id){ t.settled += state.payments[id].amount; });
+  return t;
+}
+function moneyTotalsHtml(t){
+  if (!t.nights && !t.live) return '';
+  var h = '<div class="felt bank"><div class="stats">' +
+    '<div><div class="k">All-time buy-ins</div><div class="v">' + money(t.bought) + '</div></div>' +
+    '<div><div class="k">Still owed</div><div class="v">' + money(t.owed) + '</div></div>' +
+    '<div><div class="k">On the table</div><div class="v">' + money(t.live) + '</div></div></div>';
+  var bits = [];
+  if (t.nights) bits.push('The average pot is ' + money(Math.round(t.bought / t.nights)) + ' over ' + t.nights + ' finished ' + (t.nights === 1 ? 'night' : 'nights') + '. The biggest pot was ' + money(t.best) + ' at ' + esc(t.bestTitle) + '.');
+  if (t.settled) bits.push(money(t.settled) + ' has been paid back so far.');
+  bits.push(t.live ? 'Live in ' + t.liveNights + ' open ' + (t.liveNights === 1 ? 'night' : 'nights') + '.' : 'No open nights right now.');
+  return h + '<div class="msg">' + bits.join(' ') + '</div></div>';
+}
+
 function balancesView(){
   var net = computeNet(), nights = {};
   Object.keys(state.sessions).forEach(function(sid){
@@ -712,6 +743,7 @@ function balancesView(){
   var maxAbs = 0;
   list.forEach(function(p){ maxAbs = Math.max(maxAbs, Math.abs(net[p.id] || 0)); });
   var h = '<h2>Balances</h2><p class="sub">Totals from finished nights, adjusted for payments you have marked as paid.</p>';
+  h += moneyTotalsHtml(moneyTotals(net));
   if (!list.length) h += '<div class="card empty">No players yet. Add everyone who plays below.</div>';
   list.forEach(function(p, i){
     var n = net[p.id] || 0, cls = n > 0 ? 'pos' : n < 0 ? 'neg' : '';

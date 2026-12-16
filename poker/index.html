@@ -361,7 +361,7 @@ var store = null, cloudError = false;
 var state = {
   mode: 'loading', tab: 'balances', sessionId: null,
   players: {}, sessions: {}, payments: {}, loaded: {},
-  newNight: null, confirm: null, hidden: {}, playerId: null, h2h: { a: null, b: null }, sharing: false,
+  newNight: null, editNight: null, confirm: null, hidden: {}, playerId: null, h2h: { a: null, b: null }, sharing: false,
   locked: false, unlocking: false, lockErr: ''
 };
 var $app = document.getElementById('app');
@@ -778,10 +778,19 @@ function nightsView(){
 
 function sessionView(s){
   var t = totals(s), open = s.status === 'open';
-  var h = '<button class="btn quiet back" data-a="back">\u2039 All nights</button>' +
-    '<div class="row"><div><h2 style="margin-top:6px">' + esc(s.title || dateLabel(s.date)) + '</h2>' +
-    (s.title ? '<div class="meta">' + esc(dateLabel(s.date)) + '</div>' : '') + '</div>' +
-    '<span class="tag ' + s.status + '">' + (open ? 'Open' : 'Finished') + '</span></div>';
+  var h = '<button class="btn quiet back" data-a="back">\u2039 All nights</button>';
+  var ed = state.editNight && state.editNight.sid === s.id ? state.editNight : null;
+  if (ed){
+    h += '<div class="card" style="margin-top:10px"><h3>Rename night</h3>' +
+      '<label class="f" for="en-title">Name</label><input type="text" id="en-title" maxlength="60" placeholder="' + esc(dateLabel(ed.date)) + '" value="' + esc(ed.title) + '" data-a="en-title" data-enter="savenight" autocomplete="off">' +
+      '<label class="f" for="en-date">Date</label><input type="date" id="en-date" value="' + esc(ed.date) + '" data-a="en-date">' +
+      '<div class="foot"><button class="btn primary" data-a="savenight">Save</button><button class="btn" data-a="canceledit">Cancel</button></div></div>';
+  } else {
+    h += '<div class="row"><div><h2 style="margin-top:6px">' + esc(s.title || dateLabel(s.date)) + '</h2>' +
+      (s.title ? '<div class="meta">' + esc(dateLabel(s.date)) + '</div>' : '') +
+      '<button class="btn quiet small" data-a="editnight" style="margin-left:-10px">Rename</button></div>' +
+      '<span class="tag ' + s.status + '">' + (open ? 'Open' : 'Finished') + '</span></div>';
+  }
 
   var msg;
   if (t.n === 0) msg = 'Add players to this night to start tracking buy-ins.';
@@ -1146,13 +1155,29 @@ function setCashOut(sid, pid, cents){
 }
 
 var actions = {
-  tab: function(t){ state.animBars = t.dataset.tab === 'balances'; state.tab = t.dataset.tab; state.sessionId = null; state.newNight = null; state.playerId = null; render(); window.scrollTo(0, 0); },
+  tab: function(t){ state.editNight = null; state.animBars = t.dataset.tab === 'balances'; state.tab = t.dataset.tab; state.sessionId = null; state.newNight = null; state.playerId = null; render(); window.scrollTo(0, 0); },
   player: function(t){ state.playerId = t.dataset.pid; render(); window.scrollTo(0, 0); },
   unplayer: function(){ state.playerId = null; state.animBars = state.tab === 'balances'; render(); },
-  gonight: function(t){ state.tab = 'nights'; state.playerId = null; state.sessionId = t.dataset.sid; state.confirm = null; render(); window.scrollTo(0, 0); },
+  gonight: function(t){ state.editNight = null; state.tab = 'nights'; state.playerId = null; state.sessionId = t.dataset.sid; state.confirm = null; render(); window.scrollTo(0, 0); },
   signout: function(){ try { localStorage.removeItem(KEYSTORE); } catch (e) {} location.reload(); },
-  open: function(t){ state.sessionId = t.dataset.sid; state.confirm = null; render(); },
-  back: function(){ state.sessionId = null; state.confirm = null; render(); },
+  open: function(t){ state.editNight = null; state.sessionId = t.dataset.sid; state.confirm = null; render(); },
+  back: function(){ state.sessionId = null; state.confirm = null; state.editNight = null; render(); },
+  editnight: function(){
+    var s = state.sessions[state.sessionId]; if (!s) return;
+    state.editNight = { sid: s.id, title: s.title, date: s.date };
+    dirty = false; draw();               // draw now (even mid-tap) so the field can take focus
+    var el = document.getElementById('en-title'); if (el){ el.focus(); el.select(); }
+  },
+  canceledit: function(){ state.editNight = null; render(); },
+  savenight: function(){
+    var ed = state.editNight, s = ed && state.sessions[ed.sid]; if (!s) { state.editNight = null; render(); return; }
+    var title = str(ed.title, 60), date = /^\d{4}-\d{2}-\d{2}$/.test(ed.date || '') ? ed.date : s.date;
+    state.editNight = null;
+    if (title === s.title && date === s.date){ render(); return; }
+    s.title = title; s.date = date; render();
+    write(s.id, { title: title, date: date });
+    toast('Night renamed.');
+  },
   newnight: function(){ state.newNight = { date: todayStr(), title: '', picked: {} }; render(); },
   cancelnight: function(){ state.newNight = null; render(); },
   createnight: function(){
@@ -1306,6 +1331,8 @@ document.addEventListener('input', function(e){
   var t = e.target, a = t.dataset && t.dataset.a;
   if (a === 'nn-date' && state.newNight) state.newNight.date = t.value;
   if (a === 'nn-title' && state.newNight) state.newNight.title = t.value;
+  if (a === 'en-title' && state.editNight) state.editNight.title = t.value;
+  if (a === 'en-date' && state.editNight) state.editNight.date = t.value;
 });
 
 /* ---------- start ---------- */

@@ -855,6 +855,18 @@ function settingsView(){
 }
 
 /* ---------- views ---------- */
+// Payout day: graduation, May 2028. Change this date if the day is set.
+var PAYOUT = { y: 2028, m: 5, d: 1, label: 'graduation, May 2028' };
+function payoutCountdown(){
+  var now = new Date(), a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var b = new Date(PAYOUT.y, PAYOUT.m - 1, PAYOUT.d);
+  if (a >= b) return { v: 'Now', k: 'Payout' };
+  var months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+  if (a.getDate() > b.getDate()) months--;
+  if (months >= 1) return { v: months + (months === 1 ? ' month' : ' months'), k: 'Till payout' };
+  var days = Math.round((b - a) / 86400000);
+  return { v: days + (days === 1 ? ' day' : ' days'), k: 'Till payout' };
+}
 function moneyTotalsHtml(net){
   var bought = 0, owed = 0, any = false;
   Object.keys(state.sessions).forEach(function(sid){
@@ -864,7 +876,8 @@ function moneyTotalsHtml(net){
   Object.keys(net).forEach(function(id){ if (net[id] > 0) owed += net[id]; });
   if (!any) return '';
   return '<div class="felt bank"><div><div class="k">All-time buy-ins</div><div class="v">' + money(bought) + '</div></div>' +
-    '<div><div class="k">Still owed</div><div class="v">' + money(owed) + '</div></div></div>';
+    '<div><div class="k">Still owed</div><div class="v">' + money(owed) + '</div></div>' +
+    (function(){ var c = payoutCountdown(); return '<div title="Payout at ' + PAYOUT.label + '"><div class="k">' + c.k + '</div><div class="v">' + c.v + '</div></div>'; })() + '</div>';
 }
 
 function balancesView(){

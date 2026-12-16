@@ -104,7 +104,6 @@ label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var
 .stats .v{font:800 32px/1.05 var(--display);font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 2px 0 #000}
 .bank{display:flex;justify-content:space-around;gap:10px;padding:10px 16px;margin:10px 0 14px;border-radius:999px;border-width:4px}
 .bank div{text-align:center}
-.bankline{margin:-6px 4px 14px;text-align:center}
 .bank .k{font-size:12px;color:#cfe0d0}
 .bank .v{font:800 22px/1.1 var(--display);font-variant-numeric:tabular-nums;color:var(--gold);text-shadow:0 2px 0 #000}
 .felt .msg{margin-top:10px;font-size:14px;color:#cfe0d0}
@@ -702,19 +701,15 @@ function importData(text){
 
 /* ---------- views ---------- */
 function moneyTotalsHtml(net){
-  var bought = 0, owed = 0, nights = 0, best = 0, bestName = '';
+  var bought = 0, owed = 0, any = false;
   Object.keys(state.sessions).forEach(function(sid){
-    var x = state.sessions[sid], pot = 0; if (x.status !== 'closed') return;
-    for (var pid in x.entries) pot += sum(x.entries[pid].buyIns);
-    bought += pot; nights++;
-    if (pot > best){ best = pot; bestName = x.title || dateLabel(x.date); }
+    var x = state.sessions[sid]; if (x.status !== 'closed') return;
+    any = true; for (var pid in x.entries) bought += sum(x.entries[pid].buyIns);
   });
   Object.keys(net).forEach(function(id){ if (net[id] > 0) owed += net[id]; });
-  if (!nights) return '';
+  if (!any) return '';
   return '<div class="felt bank"><div><div class="k">All-time buy-ins</div><div class="v">' + money(bought) + '</div></div>' +
-    '<div><div class="k">Still owed</div><div class="v">' + money(owed) + '</div></div></div>' +
-    '<p class="meta bankline">The average pot is ' + money(Math.round(bought / nights)) + ' over ' + nights + ' finished ' + (nights === 1 ? 'night' : 'nights') +
-    '. The biggest pot was ' + money(best) + ' at ' + esc(bestName) + '.</p>';
+    '<div><div class="k">Still owed</div><div class="v">' + money(owed) + '</div></div></div>';
 }
 
 function balancesView(){

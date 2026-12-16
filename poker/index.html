@@ -169,6 +169,12 @@ label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var
 .hist .nightlink{background:none;border:0;padding:0;font:inherit;color:var(--ink);font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
 .hist .sm{display:block;font-size:12px;color:var(--muted);font-weight:400}
 
+/* whole card opens the player */
+.tap{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s ease}
+.tap:hover{filter:brightness(1.12)}
+.tap:active{transform:scale(.985)}
+@media (prefers-reduced-motion: reduce){ .tap{transition:none} .tap:active{transform:none} }
+
 /* head-to-head */
 .h2h-pick{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:8px 0 12px}
 .h2h-pick .vs{font:800 22px var(--display);color:var(--gold)}
@@ -538,7 +544,7 @@ function awardsList(){
 function awardsHtml(list){
   return '<div class="awards">' + list.map(function(a, i){
     var su = SUITS[i % 4];
-    return '<div class="award"><span class="suit' + (su === '♥' || su === '♦' ? ' r' : '') + '" aria-hidden="true">' + su + '</span><div class="t">' + esc(a.title) + '</div>' +
+    return '<div class="award tap" data-a="player" data-pid="' + esc(a.id) + '"><span class="suit' + (su === '♥' || su === '♦' ? ' r' : '') + '" aria-hidden="true">' + su + '</span><div class="t">' + esc(a.title) + '</div>' +
       '<div class="p"><button class="namebtn" data-a="player" data-pid="' + esc(a.id) + '">' + esc(pname(a.id)) + '</button></div><div class="d">' + esc(a.detail) + '</div></div>';
   }).join('') + '</div>';
 }
@@ -671,7 +677,7 @@ function balancesView(){
     var played = nights[p.id] || 0, leader = i === 0 && n > 0 && played > 0;
     var label = n > 0 ? 'is owed' : n < 0 ? 'owes' : 'all even';
     var pct = maxAbs ? Math.round(Math.abs(n) / maxAbs * 100) : 0;
-    h += '<div class="card lb' + (leader ? ' top1' : '') + '">' +
+    h += '<div class="card lb tap' + (leader ? ' top1' : '') + '" data-a="player" data-pid="' + esc(p.id) + '">' +
       '<div class="rank' + (played && i < 3 ? ' r' + (i + 1) : '') + '" aria-label="' + (played ? 'Rank ' + (i + 1) : 'Not ranked yet') + '">' + (played ? (i + 1) : '\u2013') + '</div>' +
       '<div class="lb-main"><div class="nm"><button class="namebtn" data-a="player" data-pid="' + esc(p.id) + '" aria-label="See ' + esc(p.name) + '\'s nights">' + esc(p.name) + '</button>' + (leader ? CROWN : '') + '</div><div class="meta">' +
       played + ' finished ' + (played === 1 ? 'night' : 'nights') + '</div>' +
@@ -851,7 +857,7 @@ function statsView(){
     var st = S[id], sk = st.streak, skText = '';
     if (sk) skText = sk.type === 'even' ? 'Broke even last night' : (sk.type === 'win' ? 'Won' : 'Lost') + (sk.n === 1 ? ' the last night' : ' the last ' + sk.n + ' nights');
     var cls = st.total > 0 ? 'pos' : st.total < 0 ? 'neg' : '';
-    h += '<div class="card"><div class="row"><div><div class="nm"><button class="namebtn" data-a="player" data-pid="' + esc(id) + '">' + esc(pname(id)) + '</button></div><div class="meta">' + esc(skText) + '</div></div>' +
+    h += '<div class="card tap" data-a="player" data-pid="' + esc(id) + '"><div class="row"><div><div class="nm"><button class="namebtn" data-a="player" data-pid="' + esc(id) + '">' + esc(pname(id)) + '</button></div><div class="meta">' + esc(skText) + '</div></div>' +
       '<div class="figure"><div class="big ' + cls + '">' + (st.total === 0 ? '$0' : money(st.total, true)) + '</div><div class="meta">all time</div></div></div>' +
       '<div class="tiles">' +
       tile('Nights', String(st.n)) + tile('Average', money(st.avg, true)) + tile('Win rate', st.winRate + '%') +

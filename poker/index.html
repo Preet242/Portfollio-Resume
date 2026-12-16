@@ -47,6 +47,9 @@ button,input,select{font:inherit;color:inherit}
 .logo{width:34px;height:34px;flex:none}
 .top h1{font-size:38px;color:var(--gold);text-transform:uppercase;letter-spacing:.03em;text-shadow:0 2px 0 #000}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
+.bk{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
+.bk:first-child{border-top:0}
+.bk b{display:block;font-weight:700}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
 .dot.off{background:var(--gold)}
 .banner{margin:12px 0;padding:10px 12px;border-radius:8px;border-left:4px solid var(--gold);font-size:14px;background:rgba(0,0,0,.4)}
@@ -241,7 +244,7 @@ label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var
   background:#0e0b08;color:var(--gold);border:1px solid var(--gold);font-weight:700;padding:10px 16px;border-radius:999px;font-size:14px;max-width:calc(100% - 32px);
   opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
-@media (max-width:420px){ .top h1{font-size:27px;white-space:nowrap} .pill{font-size:0;gap:0;padding:7px} .logo{width:26px;height:26px} h2{font-size:34px} .big{font-size:28px} .hist{font-size:14px} .hist td,.hist th{padding-left:2px;padding-right:2px} }
+@media (max-width:420px){ .top h1{font-size:clamp(20px,6.4vw,27px);white-space:nowrap} .pill{font-size:0;gap:0;padding:7px} .logo{width:26px;height:26px} h2{font-size:34px} .big{font-size:28px} .hist{font-size:14px} .hist td,.hist th{padding-left:2px;padding-right:2px} }
 @media (prefers-reduced-motion: reduce){
   #toast{transition:none}.chip:active{transform:none}
   .tag.pop,.bar.grow i{animation:none}.fly{display:none}
@@ -329,6 +332,7 @@ function firestoreStore(fs, db, key, onError){
     },
     newId: function(name){ return fs.doc(col(name)).id; },
     set: function(name, id, data){ return fs.setDoc(ref(name, id), data); },
+    get: function(name, id){ return fs.getDoc(ref(name, id)).then(function(d){ return d.exists() ? d.data() : null; }); },
     // merge: true deep-merges maps, so writing one player's entry leaves the others alone
     update: function(name, id, patch){ return fs.setDoc(ref(name, id), patch, { merge: true }); },
     del: function(name, id){ return fs.deleteDoc(ref(name, id)); }
@@ -338,12 +342,13 @@ function firestoreStore(fs, db, key, onError){
 function localStore(){
   var data = {}, subs = {};
   COLS.forEach(function(c){ data[c] = {}; subs[c] = []; });
-  try { var raw = localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); COLS.forEach(function(c){ if (p[c]) data[c] = p[c]; }); } } catch (e) {}
+  try { var raw = localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); COLS.concat(['backups']).forEach(function(c){ if (p[c]) data[c] = p[c]; }); } } catch (e) {}
   function persist(){ try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
+  function bucket(name){ return data[name] || (data[name] = {}); }
   function emit(name){
     var m = {};
     for (var id in data[name]) m[id] = Object.assign({ id: id }, clone(data[name][id]));
-    subs[name].forEach(function(f){ f(m); });
+    (subs[name] || []).forEach(function(f){ f(m); });
   }
   function merge(t, p){
     for (var k in p){
@@ -360,12 +365,13 @@ function localStore(){
       return function(){ subs[name] = subs[name].filter(function(f){ return f !== cb; }); };
     },
     newId: function(){ return 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); },
-    set: function(name, id, d){ data[name][id] = clone(d); persist(); emit(name); return Promise.resolve(); },
+    set: function(name, id, d){ bucket(name)[id] = clone(d); persist(); emit(name); return Promise.resolve(); },
+    get: function(name, id){ var v = bucket(name)[id]; return Promise.resolve(v ? clone(v) : null); },
     update: function(name, id, patch){
       if (!data[name][id]) return Promise.reject({ code: 'invalid_argument' });
       merge(data[name][id], patch); persist(); emit(name); return Promise.resolve();
     },
-    del: function(name, id){ delete data[name][id]; persist(); emit(name); return Promise.resolve(); }
+    del: function(name, id){ delete bucket(name)[id]; persist(); emit(name); return Promise.resolve(); }
   };
 }
 
@@ -374,7 +380,7 @@ var store = null, cloudError = false;
 var state = {
   mode: 'loading', tab: 'balances', sessionId: null,
   players: {}, sessions: {}, payments: {}, loaded: {},
-  newNight: null, editNight: null, confirm: null, hidden: {}, playerId: null, h2h: { a: null, b: null }, sharing: false,
+  newNight: null, editNight: null, confirm: null, hidden: {}, playerId: null, h2h: { a: null, b: null }, sharing: false, settings: false, backups: null, bkBusy: false,
   locked: false, unlocking: false, lockErr: ''
 };
 var $app = document.getElementById('app');
@@ -775,6 +781,79 @@ function importData(text){
   Promise.all(jobs).then(function(){ toast('Imported ' + n + ' records.'); }, fail);
 }
 
+/* ---------- automatic backups ----------
+   Each backup is one doc in ledgers/{key}/backups holding the ledger as a JSON string
+   (photos left out to keep it small). backups/index lists them, newest first. */
+var BK_MAX = 30;
+function loadBackups(){
+  if (!store || !store.get) return Promise.resolve([]);
+  return store.get('backups', 'index').then(function(ix){
+    state.backups = ix && Array.isArray(ix.list) ? ix.list : []; return state.backups;
+  });
+}
+function backupNow(label){
+  if (!store || !store.get) return Promise.resolve(false);
+  var snap = snapshotData();
+  for (var pid in snap.players) delete snap.players[pid].photo;
+  var data = JSON.stringify(snap);
+  if (data.length > 900000) return Promise.resolve(false);
+  var meta = { id: 'b' + Date.now().toString(36), at: Date.now(), label: str(label, 80),
+    nights: Object.keys(snap.sessions).length, players: Object.keys(snap.players).length };
+  return run('backups', function(){
+    return store.set('backups', meta.id, Object.assign({ data: data }, meta)).then(function(){
+      return store.get('backups', 'index');
+    }).then(function(ix){
+      var list = ix && Array.isArray(ix.list) ? ix.list : [];
+      list.unshift(meta);
+      var drop = list.slice(BK_MAX); list = list.slice(0, BK_MAX);
+      state.backups = list;
+      return Promise.all([store.set('backups', 'index', { list: list })].concat(drop.map(function(d){ return store.del('backups', d.id); })));
+    }).then(function(){ return true; });
+  });
+}
+function restoreBackup(id){
+  state.bkBusy = true; render();
+  return backupNow('Before restoring a backup').then(function(){ return store.get('backups', id); }).then(function(doc){
+    if (!doc || typeof doc.data !== 'string') throw new Error('missing');
+    var d = JSON.parse(doc.data), jobs = [];
+    COLS.forEach(function(c){
+      var m = d[c] && typeof d[c] === 'object' ? d[c] : {};
+      Object.keys(state[c]).forEach(function(id){ if (!m[id]) jobs.push(store.del(c, id)); });
+      Object.keys(m).forEach(function(id){
+        if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) return;
+        var x = clone(m[id]); delete x.id;
+        if (c === 'players' && state.players[id] && state.players[id].photo) x.photo = state.players[id].photo;
+        jobs.push(store.set(c, id, x));
+      });
+    });
+    return Promise.all(jobs);
+  }).then(function(){
+    state.bkBusy = false; state.confirm = null; render(); toast('Backup restored.');
+  }, function(){
+    state.bkBusy = false; state.confirm = null; render(); toast('Could not restore that backup. Check your connection and try again.');
+  });
+}
+function whenLabel(t){
+  return new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+function settingsView(){
+  var h = '<button class="btn quiet back" data-a="unsettings">‹ Balances</button><h2>Restore data</h2>';
+  h += '<div class="card"><h3>Saved backups</h3><p class="meta" style="margin:4px 0 6px">A copy of the whole ledger is saved each time a night is finished. The last ' + BK_MAX + ' are kept. Restoring one puts every player, night and payment back the way it was then. Photos stay as they are now.</p>';
+  if (state.backups === null){ h += '<p class="meta">Loading backups…</p>'; }
+  else if (!state.backups.length){ h += '<p class="meta">No backups yet. One will be saved when the next night is finished, or tap Back up now.</p>'; }
+  else {
+    h += '<div>';
+    state.backups.forEach(function(b){
+      var armed = state.confirm === 'bk:' + b.id;
+      h += '<div class="bk"><div><b>' + esc(whenLabel(b.at)) + '</b><span class="meta">' + esc(b.label || 'Backup') + '. ' + b.nights + ' ' + (b.nights === 1 ? 'night' : 'nights') + ', ' + b.players + ' ' + (b.players === 1 ? 'player' : 'players') + '.</span></div>' +
+        '<button class="btn small' + (armed ? ' danger' : '') + '" data-a="restorebk" data-id="' + esc(b.id) + '"' + (state.bkBusy ? ' disabled' : '') + '>' + (armed ? 'Tap again to restore' : 'Restore') + '</button></div>';
+    });
+    h += '</div>';
+  }
+  h += '<div class="foot" style="margin:10px 0 0"><button class="btn" data-a="backupnow"' + (state.bkBusy ? ' disabled' : '') + '>Back up now</button></div></div>';
+  return h;
+}
+
 /* ---------- views ---------- */
 function moneyTotalsHtml(net){
   var bought = 0, owed = 0, any = false;
@@ -824,9 +903,10 @@ function balancesView(){
   h += '<div class="card"><label class="f" for="newplayer" style="margin-top:0">Add a player</label><div class="addrow">' +
     '<input type="text" id="newplayer" maxlength="30" placeholder="Name" autocomplete="off" data-enter="addplayer">' +
     '<button class="btn primary" data-a="addplayer">Add</button></div></div>';
-  h += '<div class="card"><h3>Backup</h3><p class="meta" style="margin:4px 0 10px">Download everything as a file, or load a backup file. Loading adds to what is here and replaces records with the same ID.</p>' +
+  h += '<div class="card"><h3>Backup</h3><p class="meta" style="margin:4px 0 10px">Download everything as a file, or load a backup file. Loading adds to what is here and replaces records with the same ID. A copy is also saved automatically each time a night is finished.</p>' +
     '<div class="foot" style="margin:0"><button class="btn" data-a="exportdata">Download backup</button>' +
-    '<label class="btn filebtn">Load backup<input type="file" accept="application/json,.json" id="importfile" aria-label="Load backup file"></label></div></div>';
+    '<label class="btn filebtn">Load backup<input type="file" accept="application/json,.json" id="importfile" aria-label="Load backup file"></label>' +
+    '<button class="btn quiet small" data-a="settings">Restore data</button></div></div>';
   if (gate) h += '<div class="foot"><button class="btn quiet" data-a="signout">Lock this device</button></div>';
   return h;
 }
@@ -1217,6 +1297,7 @@ function draw(){
     return;
   }
   if (state.mode === 'loading' || !ready) h += '<div class="empty">Opening the ledger\u2026</div>';
+  else if (state.settings && state.tab === 'balances') h += settingsView();
   else if (state.playerId && (state.tab === 'balances' || state.tab === 'stats')) h += playerView(state.playerId);
   else if (state.tab === 'balances') h += balancesView();
   else if (state.tab === 'nights'){
@@ -1248,7 +1329,27 @@ function setCashOut(sid, pid, cents){
 }
 
 var actions = {
-  tab: function(t){ state.editNight = null; state.animBars = t.dataset.tab === 'balances'; state.tab = t.dataset.tab; state.sessionId = null; state.newNight = null; state.playerId = null; render(); window.scrollTo(0, 0); },
+  settings: function(){
+    if (state.locked) return;
+    state.settings = true; state.confirm = null; render(); window.scrollTo(0, 0);
+    loadBackups().then(render, function(){ state.backups = []; render(); });
+  },
+  unsettings: function(){ state.settings = false; state.confirm = null; render(); window.scrollTo(0, 0); },
+  backupnow: function(){
+    state.bkBusy = true; render();
+    backupNow('Saved by hand').then(function(ok){ state.bkBusy = false; render(); toast(ok ? 'Backup saved.' : 'Could not save a backup.'); },
+      function(){ state.bkBusy = false; render(); toast('Could not save a backup. Check your connection and try again.'); });
+  },
+  restorebk: function(t){
+    var id = t.dataset.id;
+    if (state.confirm !== 'bk:' + id){
+      state.confirm = 'bk:' + id; render();
+      setTimeout(function(){ if (state.confirm === 'bk:' + id){ state.confirm = null; render(); } }, 4000);
+      return;
+    }
+    restoreBackup(id);
+  },
+  tab: function(t){ state.settings = false; state.editNight = null; state.animBars = t.dataset.tab === 'balances'; state.tab = t.dataset.tab; state.sessionId = null; state.newNight = null; state.playerId = null; render(); window.scrollTo(0, 0); },
   player: function(t){ state.playerId = t.dataset.pid; render(); window.scrollTo(0, 0); },
   unplayer: function(){ state.playerId = null; state.animBars = state.tab === 'balances'; render(); },
   gonight: function(t){ state.editNight = null; state.tab = 'nights'; state.playerId = null; state.sessionId = t.dataset.sid; state.confirm = null; render(); window.scrollTo(0, 0); },
@@ -1329,7 +1430,8 @@ var actions = {
   close: function(){
     var sid = state.sessionId, s = state.sessions[sid], t = s && totals(s);
     if (!s || !(t.n >= 2 && t.inn > 0 && t.missing === 0 && t.diff === 0)){ toast('Every player needs a cash-out and the totals must match.'); return; }
-    s.status = 'closed'; render(); write(sid, { status: 'closed' });
+    s.status = 'closed'; render();
+    write(sid, { status: 'closed' }).then(function(){ return backupNow('Finished ' + (s.title || dateLabel(s.date))); }).catch(function(){});
     toast('Night finished. Check Settle up for who pays who.');
   },
   reopen: function(){ var sid = state.sessionId; if (!state.sessions[sid]) return; state.sessions[sid].status = 'open'; render(); write(sid, { status: 'open' }); },

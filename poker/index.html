@@ -164,6 +164,8 @@ label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var
 .hist th:first-child,.hist td:first-child{text-align:left}
 .hist td{text-align:right;padding:10px 4px;border-bottom:1px solid var(--rule);vertical-align:top}
 .hist tr:last-child td{border-bottom:0}
+.hist td{white-space:nowrap}
+.hist td:first-child{white-space:normal;width:100%}
 .hist .nightlink{background:none;border:0;padding:0;font:inherit;color:var(--ink);font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
 .hist .sm{display:block;font-size:12px;color:var(--muted);font-weight:400}
 
@@ -478,6 +480,38 @@ function niceStep(raw){
   var d = Math.max(raw / 100, 1), p = Math.pow(10, Math.floor(Math.log(d) / Math.LN10)), f = d / p;
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p * 100;
 }
+// one player's running total, one point per night they played
+function playerChartSvg(list, name){
+  var n = list.length; if (!n) return '';
+  var W = 360, H = 210, L = 50, R = 14, T = 14, B = 28;
+  var cum = [0], run = 0;
+  list.forEach(function(x){ run += x.net; cum.push(run); });
+  var mn = Math.min.apply(null, cum), mx = Math.max.apply(null, cum);
+  if (mx === mn){ mx += 1000; mn -= 1000; }
+  var step = niceStep((mx - mn) / 4), lo = Math.floor(mn / step) * step, hi = Math.ceil(mx / step) * step;
+  function X(i){ return L + (W - L - R) * i / n; }
+  function Y(v){ return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); }
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(name) + '\'s running total over ' + n + (n === 1 ? ' night' : ' nights') + ', ending at ' + money(run, true) + '">';
+  for (var t = lo; t <= hi + 0.5; t += step){
+    var y = Y(t).toFixed(1), zero = t === 0;
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="' + (zero ? '#857760' : '#3a2f24') + '" stroke-width="' + (zero ? 1.4 : 1) + '"' + (zero ? '' : ' stroke-dasharray="3 3"') + '/>' +
+      '<text x="' + (L - 6) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="11" fill="#b9aa8c">' + money(t) + '</text>';
+  }
+  var every = n > 8 ? Math.ceil(n / 6) : 1;
+  for (var i = 1; i <= n; i++){
+    if (i % every === 0 || i === n) s += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#b9aa8c">' + i + '</text>';
+  }
+  // shade above / below zero so up and down read at a glance
+  var z = Y(0).toFixed(1), pts = cum.map(function(v, k){ return X(k).toFixed(1) + ',' + Y(v).toFixed(1); });
+  s += '<defs><clipPath id="pc-up"><rect x="0" y="0" width="' + W + '" height="' + z + '"/></clipPath><clipPath id="pc-dn"><rect x="0" y="' + z + '" width="' + W + '" height="' + (H - z) + '"/></clipPath></defs>';
+  var area = 'M' + X(0).toFixed(1) + ',' + z + ' L' + pts.join(' L') + ' L' + X(n).toFixed(1) + ',' + z + ' Z';
+  s += '<path d="' + area + '" fill="rgba(88,208,142,.18)" clip-path="url(#pc-up)"/><path d="' + area + '" fill="rgba(255,107,102,.18)" clip-path="url(#pc-dn)"/>';
+  s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="#d1a54b" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>';
+  list.forEach(function(x, k){
+    s += '<circle cx="' + X(k + 1).toFixed(1) + '" cy="' + Y(cum[k + 1]).toFixed(1) + '" r="3.6" fill="' + (x.net > 0 ? '#58d08e' : x.net < 0 ? '#ff6b66' : '#b9aa8c') + '" stroke="#14100c" stroke-width="1.5"/>';
+  });
+  return s + '</svg>';
+}
 function chartSvg(hist){
   var n = hist.sessions.length; if (!n) return '';
   var W = 360, H = 230, L = 50, R = 14, T = 14, B = 30;
@@ -735,6 +769,8 @@ function playerView(pid){
     '<div class="figure"><div class="meta">Balance now</div><div class="big ' + cls(net) + '">' + (net === 0 ? '$0' : money(Math.abs(net))) + '</div><div class="meta">' + (net > 0 ? 'is owed' : net < 0 ? 'owes' : 'all even') + '</div></div></div>' +
     '<div class="tiles">' + tile('Nights', String(st.n)) + tile('Average', money(st.avg, true)) + tile('Win rate', st.winRate + '%') +
     tile('Best night', money(st.best, true)) + tile('Worst night', money(st.worst, true)) + tile('Rebuys', String(st.rebuys)) + '</div></div>';
+  if (list.length) h += '<div class="card"><h3>Running total</h3><p class="meta" style="margin:2px 0 8px">Each point is one night ' + esc(p.name) + ' played. Green dots are wins, red are losses.</p>' +
+    '<div class="chartwrap">' + playerChartSvg(list, p.name) + '</div></div>';
 
   var openOnes = sortedSessions().filter(function(s){ return s.status === 'open' && s.entries[pid]; });
   openOnes.forEach(function(s){

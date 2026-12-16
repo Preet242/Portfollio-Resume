@@ -1,1775 +1,972 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Poker Table Monitor</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poker Night Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Limelight&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{
-    --felt:#0b4a34;
-    --felt-dark:#083626;
-    --felt-line:#146b4a;
-    --gold:#e0b13d;
-    --gold-soft:#f2cf7a;
-    --bg:#0d1310;
-    --panel:#152019;
-    --panel-2:#1c2b21;
-    --ink:#f2f0e6;
-    --ink-dim:#a9b3ab;
-    --red:#c0392b;
-    --blue:#2e6fb0;
-    --danger:#b0392e;
-    --ok:#3fae6a;
-    --radius:16px;
-    --safe-top: env(safe-area-inset-top, 0px);
-    --safe-bottom: env(safe-area-inset-bottom, 0px);
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{
-    margin:0;padding:0;height:100%;background:var(--bg);color:var(--ink);
-    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
-    overscroll-behavior:none; user-select:none; -webkit-font-smoothing:antialiased;
-  }
-  #app{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom);}
-  .screen{flex:1;display:none;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;}
-  .screen.active{display:flex;animation:screenIn .18s ease-out;}
-  @keyframes screenIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
-  h1,h2,h3{margin:0 0 8px 0;font-weight:700;}
-  .topbar{
-    display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;
-    background:rgba(21,32,25,0.72);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
-    border-bottom:1px solid rgba(255,255,255,0.08);position:sticky;top:0;z-index:10;
-  }
-  .topbar .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;letter-spacing:-.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .topbar .brand .suit{color:var(--gold);flex-shrink:0;}
-  .topbar > div{flex-shrink:0;}
-  .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.07);border:none;border-radius:980px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--ink-dim);}
-  .pill.on{background:rgba(224,177,61,0.16);color:var(--gold-soft);}
+:root{
+  color-scheme:light;
+  --ink:#241913; --muted:#6c5a48; --line:#d3c39a; --field:#fffaf0;
+  --gold:#d6ad4f; --gold-hi:#ffd870; --gold-lo:#8a6a22; --cream:#f3e7c4; --velvet-a:#a3182a; --velvet-b:#66101b;
+  --pos:#0b6b3c; --neg:#a8202b; --accent:#8f1219;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{height:100%;background:#000;scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0; min-height:100%; color:var(--cream);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E"), radial-gradient(ellipse 130% 60% at 50% 0%, #1c6e54 0%, #0f4a37 48%, #08281e 100%);
+  background-color:#0b3a2a;
+  font:400 16px/1.45 'Instrument Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+h1,h2,h3{font-family:'Limelight','Bodoni MT','Didot','Playfair Display',Georgia,serif;font-weight:400;margin:0;letter-spacing:.01em}
+h3{font-family:'Instrument Sans',system-ui,sans-serif;font-weight:700;font-size:18px;letter-spacing:0}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 120px}
+.num{font-variant-numeric:tabular-nums}
 
-  .content{padding:16px;max-width:760px;width:100%;margin:0 auto;flex:1;}
-  .card{background:var(--panel);border:1px solid rgba(255,255,255,0.06);border-radius:var(--radius);padding:16px;margin-bottom:20px;box-shadow:0 1px 0 rgba(255,255,255,0.03) inset, 0 8px 24px rgba(0,0,0,0.18);}
-  .card h3{color:var(--ink-dim);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:2px 4px 10px;}
+/* marquee header */
+.top{position:relative;background:#050404 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84'%3E%3Cg fill='%23d6ad4f' fill-opacity='.075' font-size='24' font-family='Georgia,serif'%3E%3Ctext x='8' y='28'%3E%E2%99%A0%3C/text%3E%3Ctext x='50' y='28'%3E%E2%99%A5%3C/text%3E%3Ctext x='29' y='70'%3E%E2%99%A3%3C/text%3E%3Ctext x='63' y='70'%3E%E2%99%A6%3C/text%3E%3C/g%3E%3C/svg%3E");color:var(--cream);border-radius:0 0 18px 18px;padding:18px 16px 20px;margin:0 -16px 14px;
+  border-bottom:2px solid var(--gold);box-shadow:0 8px 22px rgba(0,0,0,.5)}
+.top-in{max-width:640px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{width:40px;height:40px;flex:none}
+.top h1{font-size:25px;line-height:1.05;color:var(--gold-hi);background:linear-gradient(180deg,#fff0b8 0%,#e7bd5a 55%,#a97f2c 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.top::after{content:'';position:absolute;left:18px;right:18px;bottom:6px;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(214,173,79,.75) 14%,rgba(214,173,79,.75) 86%,transparent)}
+.top::before{content:'';position:absolute;left:50%;bottom:-6px;width:9px;height:9px;pointer-events:none;z-index:1;
+  background:var(--gold-hi);border:1px solid #050404;transform:translateX(-50%) rotate(45deg);box-shadow:0 0 0 1px var(--gold)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(214,173,79,.14);border:1px solid rgba(214,173,79,.4);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#6fe0a0}
+.dot.off{background:#f0b45a}
+.banner{margin:10px 0;padding:10px 12px;border-radius:10px;border:1px dashed var(--gold);font-size:14px;color:var(--cream);background:rgba(0,0,0,.22)}
 
-  label{display:block;font-size:13px;color:var(--ink-dim);margin-bottom:6px;}
-  input[type=text],input[type=number]{
-    width:100%;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.1);background:rgba(0,0,0,0.22);color:var(--ink);
-    font-size:16px;outline:none;transition:border-color .15s ease;
-  }
-  input[type=text]:focus,input[type=number]:focus{border-color:var(--gold);}
-  .row{display:flex;flex-wrap:wrap;gap:10px;}
-  .row > *{flex:1 1 130px;}
+/* type on the felt */
+h2{font-size:28px;color:var(--gold-hi);margin:20px 0 4px;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+.sub{color:#cfe0d3;font-size:14px;margin:0 0 12px}
+#app>.row .meta{color:#cfe0d3}
+.empty{color:#d7e6da;text-align:center;padding:28px 12px}
 
-  button{font-family:inherit;-webkit-font-smoothing:antialiased;cursor:pointer;border:none;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;color:var(--ink);background:rgba(255,255,255,0.08);transition:transform .1s ease-out, opacity .08s ease;}
-  button:active{transform:scale(.95);opacity:.8;transition:transform .05s ease,opacity .05s ease;}
-  button.primary{background:linear-gradient(180deg,var(--gold-soft),var(--gold));color:#241a08;box-shadow:0 1px 0 rgba(255,255,255,0.35) inset, 0 4px 14px rgba(224,177,61,0.25);}
-  button.ok{background:var(--ok);color:#06210f;}
-  button.danger{background:rgba(176,57,46,0.18);color:#ff9686;}
-  button.ghost{background:rgba(255,255,255,0.07);color:var(--ink-dim);}
-  button.big{width:100%;padding:17px;font-size:17px;font-weight:600;border-radius:14px;}
-  button.icon{padding:9px 12px;font-size:14px;background:rgba(255,255,255,0.07);}
-  button.iconBtn{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;}
-  button.iconBtn svg{display:block;}
-  button:disabled{opacity:.4;cursor:not-allowed;}
+/* playing-card surfaces */
+.card,.night{
+  position:relative;color:var(--ink);
+  background:linear-gradient(180deg,#fdf8ea,#f2e9d3);
+  border:1px solid #cdbb8a;border-radius:12px;padding:14px 16px;margin:11px 0;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 8px 16px rgba(0,0,0,.38)
+}
+.card::after,.night::after{content:'';position:absolute;inset:4px;border:1px solid rgba(150,110,30,.26);border-radius:8px;pointer-events:none}
+.card.empty{color:var(--muted)}
+.night{display:block;width:100%;text-align:left;cursor:pointer}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 
-  .playerRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,0.07);min-height:44px;}
-  .playerRow:last-child{border-bottom:none;}
-  .playerRow .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
-  .playerRow .name{flex:1 1 120px;min-width:0;font-weight:590;font-size:15px;overflow:hidden;text-overflow:ellipsis;}
-  .playerRow .name small{display:block;font-weight:400;color:var(--ink-dim);font-size:12px;}
-  .playerRow .stack{display:flex;flex-wrap:wrap;gap:6px;flex:0 1 auto;margin-left:auto;justify-content:flex-end;}
-  .playerRow.sitout{opacity:.4;}
+/* buttons: velvet + brass */
+.btn{border:1px solid rgba(214,173,79,.65);background:rgba(0,0,0,.32);color:var(--cream);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600;cursor:pointer}
+.btn.primary{background:linear-gradient(180deg,var(--velvet-a),var(--velvet-b));border-color:var(--gold);color:#fff4d6;box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 2px 6px rgba(0,0,0,.35)}
+.btn.quiet{background:transparent;border-color:transparent;color:#cdbb8a;padding:8px 10px;min-height:36px;font-weight:500}
+.btn.danger{color:#ff9d94}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px}
+.card .btn{background:#efe5cd;color:#2a1c14;border-color:#c9b784}
+.card .btn.primary{background:linear-gradient(180deg,var(--velvet-a),var(--velvet-b));border-color:var(--gold);color:#fff4d6}
+.card .btn.quiet{background:transparent;border-color:transparent;color:#6c5a48}
+.card .btn.danger{color:var(--neg)}
+:where(button,input,select,a):focus-visible{outline:3px solid var(--gold-hi);outline-offset:2px}
+.card :where(button,input,select):focus-visible{outline-color:var(--accent)}
+input[type=text],input[type=date],select{
+  width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #cdbb8a;background:var(--field);color:var(--ink);font-size:16px
+}
+.pos{color:var(--pos)} .neg{color:var(--neg)}
+.meta{color:var(--muted);font-size:14px}
+.nm{font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.figure{text-align:right}
+.big{font:700 24px/1.1 'Instrument Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.addrow{display:flex;gap:8px}
+.addrow input{flex:1}
+label.f{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
 
-  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-left:6px;letter-spacing:.02em;}
-  .badge.d{background:rgba(255,255,255,0.85);color:#111;}
-  .badge.sb{background:var(--blue);color:#fff;}
-  .badge.bb{background:var(--red);color:#fff;}
+/* nights list */
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600;background:#efe5cd;border:1px solid #cdbb8a;color:var(--ink)}
+.tag.open{border-color:var(--accent);color:var(--accent)}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.pick{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #cdbb8a;border-radius:999px;background:var(--field);cursor:pointer;min-height:44px}
+.pick input{width:18px;height:18px;accent-color:var(--velvet-a)}
 
-  .specialBanner{background:linear-gradient(90deg,#5a2fae,#c0392b,#e0b13d);background-size:300% 100%;animation:shimmer 3s linear infinite;border-radius:14px;padding:12px 16px;text-align:center;font-weight:700;font-size:15px;margin-bottom:14px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4);}
-  @keyframes shimmer{0%{background-position:0% 0}100%{background-position:300% 0}}
+/* session */
+.back{margin:12px 0 0 -10px}
+.felt{
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84'%3E%3Cg fill='%23d6ad4f' fill-opacity='.075' font-size='24' font-family='Georgia,serif'%3E%3Ctext x='8' y='28'%3E%E2%99%A0%3C/text%3E%3Ctext x='50' y='28'%3E%E2%99%A5%3C/text%3E%3Ctext x='29' y='70'%3E%E2%99%A3%3C/text%3E%3Ctext x='63' y='70'%3E%E2%99%A6%3C/text%3E%3C/g%3E%3C/svg%3E"), linear-gradient(180deg,#171211,#060505);color:var(--cream);
+  border:1px solid var(--gold);border-radius:14px;padding:14px 16px;margin:12px 0;
+  box-shadow:0 0 0 3px #000,0 0 0 4px rgba(214,173,79,.5),0 12px 26px rgba(0,0,0,.55)
+}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats .k{font-size:13px;color:#cdbb8a}
+.stats .v{font:700 24px/1.15 'Instrument Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold-hi);text-shadow:0 0 14px rgba(255,190,60,.5)}
+.felt .msg{margin-top:10px;font-size:14px;color:var(--cream)}
+.buyins{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 10px;min-height:28px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 10px}
+.chip{
+  --c:#23815a; width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;padding:0;
+  display:flex;align-items:center;justify-content:center;color:#fff;
+  font:700 15px 'Instrument Sans',system-ui,sans-serif;
+  background:
+    radial-gradient(circle at center, var(--c) 0 55%, transparent 56%),
+    repeating-conic-gradient(#f1eee6 0 14deg, var(--c) 14deg 30deg);
+  box-shadow:0 3px 0 rgba(0,0,0,.35), 0 5px 8px rgba(0,0,0,.25), inset 0 0 0 2px rgba(255,255,255,.2);
+  text-shadow:0 1px 1px rgba(0,0,0,.4);
+}
+.card .chip{color:#fff}
+.chip:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.2)}
+.chip.c10{--c:#e8e0cc;color:#241913;text-shadow:none}.card .chip.c10{color:#241913}
+.chip.c25{--c:#1f7a4d}.chip.c50{--c:#b3202a}.chip.c100{--c:#141414}
+.cash{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:end;margin-top:6px}
+.cash .net{font-weight:700;padding-bottom:10px;white-space:nowrap}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
 
-  .bigNext{position:sticky;bottom:0;padding:14px 16px calc(14px + var(--safe-bottom));background:linear-gradient(0deg,var(--bg) 65%,transparent);}
+/* settle */
+.pay{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pay .who{overflow-wrap:anywhere}
+.pay .who b{font-weight:600}
 
-  .modalOverlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:50;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);}
-  .modalOverlay.active{display:flex;}
-  .modalOverlay.active .modal{animation:sheetUp .2s ease-out;}
-  @keyframes sheetUp{from{transform:translateY(100%);}to{transform:translateY(0);}}
-  .modal{
-    position:relative;
-    background:rgba(24,36,29,0.92);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
-    border:1px solid rgba(255,255,255,0.08);border-bottom:none;
-    border-radius:20px 20px 0 0;padding:28px 20px 20px;width:100%;max-width:520px;max-height:85vh;overflow-y:auto;padding-bottom:calc(20px + var(--safe-bottom));
-    box-shadow:0 -20px 60px rgba(0,0,0,.45);
-  }
-  .modal::before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,0.25);}
-  .modal h3{color:var(--ink);font-size:18px;font-weight:700;letter-spacing:-.01em;}
-  .closeRow{display:flex;flex-wrap:wrap;justify-content:flex-end;margin-top:14px;gap:10px;}
+/* leaderboard */
+.lb{display:flex;align-items:center;gap:12px}
+.lb.top1{border-color:var(--gold);background:linear-gradient(160deg,#fff0bd,#f4e9cf 62%);box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 8px 18px rgba(0,0,0,.4),0 0 0 1px rgba(255,216,112,.5)}
+.rank{flex:none;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font:700 14px 'Instrument Sans',system-ui,sans-serif;border:2px solid #cdbb8a;color:var(--muted)}
+.rank.r1{background:#d6ad4f;border-color:#f3d27a;color:#241a05}
+.rank.r2{background:#b9bec6;border-color:#e2e5ea;color:#1b1e22}
+.rank.r3{background:#b87a4b;border-color:#dba57d;color:#22140a}
+.lb-main{flex:1;min-width:0}
+.lb .figure{min-width:88px}
+.crown{width:18px;height:18px;vertical-align:-3px;margin-left:6px}
+.bar{height:6px;border-radius:3px;background:#e3d6b6;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--pos);transform-origin:left center}
+.bar i.neg{background:var(--neg)}
+.bar.grow i{animation:grow .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleX(0)}}
 
-  .chip{display:inline-flex;align-items:center;justify-content:center;padding:10px 4px;border-radius:10px;background:rgba(255,255,255,0.08);font-weight:600;font-size:14px;}
+/* buy-in motion (answers a tap) */
+.tag.pop{animation:pop .38s cubic-bezier(.2,1.7,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.fly{position:fixed;z-index:50;pointer-events:none;margin:0}
 
-  .segmented{position:relative;display:flex;background:rgba(0,0,0,0.25);border-radius:11px;padding:3px;gap:2px;}
-  .segIndicator{position:absolute;top:3px;bottom:3px;left:3px;border-radius:9px;background:var(--gold);box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .3s cubic-bezier(.4,0,.2,1), width .3s cubic-bezier(.4,0,.2,1);z-index:0;}
-  .segmented button{position:relative;z-index:1;flex:1;background:transparent;padding:8px;font-size:13px;font-weight:600;border-radius:9px;transition:color .2s ease;}
-  .segmented button.active{color:#241a08;}
 
-  .toggleRow{display:flex;align-items:center;gap:12px;margin-bottom:10px;cursor:pointer;}
-  .toggleRow-text{flex:1;font-size:14px;line-height:1.4;}
-  .toggle{position:relative;display:inline-block;width:48px;height:29px;flex-shrink:0;}
-  .toggle input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;}
-  .toggle .track{position:absolute;inset:0;background:rgba(255,255,255,0.16);border-radius:999px;transition:background .2s ease;pointer-events:none;}
-  .toggle input:checked ~ .track{background:var(--ok);}
-  .toggle .thumb{position:absolute;top:2px;left:2px;width:25px;height:25px;background:#fff;border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.4,0,.2,1);pointer-events:none;}
-  .toggle input:checked ~ .thumb{transform:translateX(19px);}
+/* stats + chart */
+.chartwrap svg{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.lg{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;border:1px solid #cdbb8a;background:#efe5cd;color:#2a1c14;font-size:14px;font-weight:600;cursor:pointer;min-height:36px}
+.lg i{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.lg[aria-pressed="false"]{opacity:.5;text-decoration:line-through}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.tile{background:#f0e6cf;border:1px solid #d8c9a0;border-radius:10px;padding:8px 10px}
+.tile .k{font-size:12px;color:var(--muted)}
+.tile .v{font-weight:700;font-variant-numeric:tabular-nums;font-size:16px}
 
-  .tvPreviewWrap{width:100%;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;margin-bottom:14px;border:1px solid rgba(255,255,255,0.08);}
-  .tvPreviewWrap canvas{width:100%;height:100%;display:block;}
+/* backup */
+.filebtn{position:relative;overflow:hidden;display:inline-flex;align-items:center}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 
-  #tvOnlyScreen{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:15;}
-  #tvOnlyScreen.active{display:flex;}
-  #tvOnlyScreen canvas{width:100%;height:100%;}
-
-  .settleRow{display:flex;justify-content:space-between;align-items:center;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,0.07);font-size:15px;}
-  .settleRow:last-child{border-bottom:none;}
-  .settleRow .amt{font-weight:800;color:var(--gold-soft);}
-  .netpos{color:#7be0a0;}
-  .netneg{color:#ff8b7a;}
-  .smallnote{font-size:12px;color:var(--ink-dim);line-height:1.4;}
-  .variantTag{display:inline-flex;align-items:center;gap:6px;background:#233527;padding:6px 10px;border-radius:10px;font-size:13px;margin:3px 4px 3px 0;}
-  .variantTag button{padding:2px 6px;font-size:12px;background:transparent;color:#ff8b7a;}
-  a.link{color:var(--gold-soft);}
-
-  .avatarWrap{width:40px;height:40px;border-radius:50%;overflow:hidden;flex-shrink:0;background:#233527;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#1a1206;}
-  .avatarWrap img{width:100%;height:100%;object-fit:cover;display:block;}
-  .profileGrid{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px;}
-  .profileChip{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;background:none;padding:0;}
-  .profileChip .avatarWrap{width:54px;height:54px;font-size:18px;border:2px solid transparent;}
-  .profileChip.selected .avatarWrap{border-color:var(--gold);box-shadow:0 0 0 3px #e0b13d33;}
-  .profileChip span{font-size:11px;color:var(--ink-dim);text-align:center;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;}
-  .profileChip.addNew .avatarWrap{border:2px dashed #3a5a42;font-size:22px;color:var(--ink-dim);}
-  .photoPicker{width:100px;height:100px;border-radius:50%;background:#233527;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px dashed #3a5a42;cursor:pointer;font-size:12px;color:var(--ink-dim);text-align:center;line-height:1.3;}
-  .photoPicker img{width:100%;height:100%;object-fit:cover;}
-  .tvControlBar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px;padding:14px 16px calc(14px + var(--safe-bottom));background:linear-gradient(0deg,rgba(0,0,0,.75),transparent);z-index:6;}
-  .tvControlBar button{font-size:15px;}
-  .tvControlBar .exitTvBtn{background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:14px 18px;}
-  .tvControlBar .tvNextBtn{padding:14px 32px;font-size:17px;border-radius:12px;}
-  .editPencil{position:absolute;top:-2px;right:-2px;width:22px;height:22px;border-radius:50%;background:#0f1912;border:1px solid #3a5a42;color:var(--ink-dim);font-size:11px;display:flex;align-items:center;justify-content:center;padding:0;}
-  .welcomeStep{display:flex;gap:14px;margin-bottom:16px;}
-  .welcomeStep .num{width:30px;height:30px;border-radius:50%;background:var(--gold);color:#1a1206;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px;}
-  .welcomeStep h4{margin:0 0 4px 0;font-size:15px;}
-  .welcomeStep p{margin:0;font-size:13px;color:var(--ink-dim);line-height:1.4;}
-  .cloudNote{font-size:12px;color:var(--ink-dim);display:flex;align-items:center;gap:6px;margin-top:8px;}
-  .cloudNote .dot2{width:8px;height:8px;border-radius:50%;background:#666;}
-  .cloudNote.on .dot2{background:var(--ok);}
-
-  @media (max-width: 420px){
-    .content{padding:12px;}
-    .card{padding:14px;}
-    .topbar{padding:12px 14px;}
-    .topbar .brand{font-size:15px;}
-    button.big{padding:16px;font-size:17px;}
-    .modal{padding:16px;}
-    .tvControlBar .tvNextBtn{padding:12px 22px;font-size:15px;}
-    .tvControlBar .exitTvBtn{padding:12px 14px;font-size:12px;}
-  }
+/* nav + toast */
+.nav{position:fixed;left:0;right:0;bottom:0;background:#050404;border-top:1px solid var(--gold);
+  padding-bottom:env(safe-area-inset-bottom,0px)}
+.nav-in{display:flex;max-width:640px;margin:0 auto}
+.nav button{flex:1;min-width:0;white-space:nowrap;font-size:14px;background:none;border:0;border-top:3px solid transparent;padding:14px 8px 12px;font-weight:600;color:#a8987a;cursor:pointer;min-height:52px}
+.nav button[aria-current="page"]{color:var(--gold-hi);border-top-color:var(--gold-hi)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));
+  background:#050404;color:var(--gold-hi);border:1px solid var(--gold);padding:10px 16px;border-radius:10px;font-size:14px;max-width:calc(100% - 32px);
+  opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){
+  #toast{transition:none}.chip:active{transform:none}
+  .tag.pop,.bar.grow i{animation:none}.fly{display:none}
+}
 </style>
 </head>
 <body>
-<div id="app">
-
-  <!-- ============ WELCOME / INSTRUCTIONS SCREEN ============ -->
-  <section id="screen-welcome" class="screen">
-    <div class="topbar">
-      <div class="brand"><span class="suit">♠</span> Poker Table Monitor</div>
-    </div>
-    <div class="content">
-      <div class="card">
-        <h3>How this works</h3>
-        <div class="welcomeStep">
-          <div class="num">1</div>
-          <div><h4>Add your table</h4><p>Pick saved profiles or add new players, in the order they're sitting. Set buy-in and blind amounts.</p></div>
-        </div>
-        <div class="welcomeStep">
-          <div class="num">2</div>
-          <div><h4>Press Next Hand</h4><p>Dealer, small blind and big blind rotate automatically. Turn on Special Hands to randomly throw in an Omaha (or whatever you add) hand once per orbit — never the same seat twice in a row.</p></div>
-        </div>
-        <div class="welcomeStep">
-          <div class="num">3</div>
-          <div><h4>Track buy-ins</h4><p>Tap + Buy-in any time someone rebuys. This tracks money in, not chip stacks — you count chips yourself at the table.</p></div>
-        </div>
-        <div class="welcomeStep">
-          <div class="num">4</div>
-          <div><h4>Put it on the TV</h4><p>Open this same page on the laptop connected to your TV, and set its Display Mode (Settings) to "Poker View" — it fullscreens the clean table. Open the page again on your phone or tablet and use it normally as the controller. Both stay in sync automatically over the internet — no cables between them needed. On the TV device, tap ✕ in the corner to get back out of Poker View if you need to.</p></div>
-        </div>
-        <div class="welcomeStep">
-          <div class="num">5</div>
-          <div><h4>End Game</h4><p>Enter everyone's final chip count and it works out the minimum number of payments to settle up.</p></div>
-        </div>
-      </div>
-      <button class="primary big" id="welcomeContinueBtn">Let's set up the table</button>
-    </div>
-  </section>
-
-  <!-- ============ SETUP SCREEN ============ -->
-  <section id="screen-setup" class="screen">
-    <div class="topbar">
-      <div class="brand"><span class="suit">♠</span> Poker Table Monitor</div>
-      <button class="icon ghost iconBtn" id="helpBtn" aria-label="Help" style="font-size:16px;font-weight:700;">?</button>
-    </div>
-    <div class="content">
-
-      <div class="card">
-        <h3>Players (seating order, clockwise)</h3>
-        <div id="profileGridHost" class="profileGrid"></div>
-        <div class="cloudNote" id="cloudNote"><span class="dot2"></span><span>Checking cloud profiles…</span></div>
-        <div id="setupPlayerList" style="margin-top:12px;"></div>
-        <div class="row" style="margin-top:10px;">
-          <input type="text" id="newPlayerName" placeholder="Quick-add guest name (no photo)" maxlength="18">
-          <button class="ok" id="addPlayerBtn" style="flex:0 0 auto;">Add</button>
-        </div>
-        <p class="smallnote">Order matters — it's the seating order around the table. Use ↑↓ to reorder. Want a profile photo? Use "+ New profile" above instead of the quick-add box.</p>
-      </div>
-
-      <div class="card">
-        <h3>Buy-in &amp; Blinds</h3>
-        <div class="row">
-          <div>
-            <label>Default buy-in ($)</label>
-            <input type="number" id="setDefaultBuyin" value="20" min="0" step="1">
-          </div>
-          <div>
-            <label>Small blind ($)</label>
-            <input type="number" id="setSmallBlind" value="1" min="0" step="0.5">
-          </div>
-          <div>
-            <label>Big blind ($)</label>
-            <input type="number" id="setBigBlind" value="2" min="0" step="0.5">
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Special Hands</h3>
-        <label class="toggleRow">
-          <span class="toggleRow-text">Enable one special hand per full orbit (a random hand each rotation — never predictable, never always the same seat)</span>
-          <span class="toggle"><input type="checkbox" id="setSpecialEnabled"><span class="track"></span><span class="thumb"></span></span>
-        </label>
-        <div id="variantList"></div>
-        <div class="row" style="margin-top:8px;">
-          <input type="text" id="newVariantName" placeholder="e.g. Omaha Hi-Lo">
-          <button class="ghost" id="addVariantBtn" style="flex:0 0 auto;">Add</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Who starts Small Blind?</h3>
-        <select id="setStartSB" style="width:100%;padding:12px;border-radius:12px;background:#0f1912;color:var(--ink);border:1px solid #33473a;font-size:16px;"></select>
-        <p class="smallnote" id="startSBHelp">Big blind and dealer are set automatically from seating order.</p>
-      </div>
-
-      <button class="primary big" id="startGameBtn">Start Game</button>
-      <p class="smallnote" style="text-align:center;margin-top:8px;">Needs at least 2 players.</p>
-    </div>
-  </section>
-
-  <!-- ============ GAME SCREEN (controller / combined) ============ -->
-  <section id="screen-game" class="screen">
-    <div class="topbar">
-      <div class="brand"><span class="suit">♠</span> <span id="handLabel">Hand 1</span></div>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <button class="icon ghost iconBtn" id="settingsBtn" aria-label="Settings">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="content">
-      <div id="modeRow" class="row" style="margin-bottom:10px;">
-        <div class="pill" id="orbitPill">Orbit 1</div>
-        <div class="pill" id="moneyPill">$0 in play</div>
-      </div>
-
-      <div id="specialBannerHost"></div>
-
-      <div id="tablePreviewCard" class="card">
-        <h3>Table</h3>
-        <div class="tvPreviewWrap"><canvas id="previewCanvas"></canvas></div>
-      </div>
-
-      <div class="card">
-        <h3>Players</h3>
-        <div id="gamePlayerList"></div>
-        <button class="ghost" id="addLatePlayerBtn" style="width:100%;margin-top:8px;">+ Add player joining now</button>
-      </div>
-
-      <div class="card">
-        <div class="row">
-          <button class="ghost" id="undoBtn">↶ Undo last hand</button>
-          <button class="danger" id="endGameBtn">End Game</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="bigNext">
-      <button class="primary big" id="nextHandBtn">Next Hand →</button>
-    </div>
-  </section>
-
-  <!-- ============ END GAME SCREEN ============ -->
-  <section id="screen-endgame" class="screen">
-    <div class="topbar">
-      <div class="brand"><span class="suit">♠</span> End Game &amp; Settle Up</div>
-      <button class="icon ghost" id="backToGameBtn">← Back</button>
-    </div>
-    <div class="content">
-      <div class="card">
-        <h3>Enter final chip count for each player</h3>
-        <div id="cashoutList"></div>
-        <p class="smallnote" id="conserveNote"></p>
-        <button class="primary big" id="calcSettleBtn" style="margin-top:10px;">Calculate Settlement</button>
-      </div>
-      <div class="card" id="settlementResults" style="display:none;">
-        <h3>Who pays who</h3>
-        <div id="settleTxns"></div>
-        <button class="primary big" id="newGameFromEndBtn" style="margin-top:14px;">Start a New Game</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- fullscreen TV-only overlay (manual "force TV mode" on this device) -->
-  <div id="tvOnlyScreen">
-    <canvas id="tvOnlyCanvas"></canvas>
-    <div class="tvControlBar">
-      <button class="exitTvBtn" id="exitTvBtn">✕ Exit</button>
-      <button class="primary tvNextBtn" id="tvNextHandBtn">Next Hand →</button>
-    </div>
-  </div>
+<div class="wrap">
+<div class="top"><div class="top-in"><div class="brand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#d2262e"/><circle cx="24" cy="24" r="22" fill="none" stroke="#f1eee6" stroke-width="4" stroke-dasharray="7 7.2"/><circle cx="24" cy="24" r="15" fill="#0b0808" stroke="#f1eee6" stroke-width="1.5"/><path fill="#f1eee6" transform="translate(12 12)" d="M12 2 C9 6 3 9 3 14 C3 17 5.5 19 8 19 C9.2 19 10.3 18.6 11 17.8 C10.8 19.6 10.2 21 9 22 L15 22 C13.8 21 13.2 19.6 13 17.8 C13.7 18.6 14.8 19 16 19 C18.5 19 21 17 21 14 C21 9 15 6 12 2 Z"/></svg><h1>Poker night ledger</h1></div><span class="pill" id="pill"><span class="dot off"></span>Connecting</span></div></div>
+  <div id="app"></div>
 </div>
-
-<!-- settings modal -->
-<div class="modalOverlay" id="settingsModal">
-  <div class="modal">
-    <h3>Settings</h3>
-    <div class="row">
-      <div>
-        <label>Small blind ($)</label>
-        <input type="number" id="editSB" step="0.5" min="0">
-      </div>
-      <div>
-        <label>Big blind ($)</label>
-        <input type="number" id="editBB" step="0.5" min="0">
-      </div>
-    </div>
-    <label class="toggleRow" style="margin-top:14px;">
-      <span class="toggleRow-text">Special hands enabled</span>
-      <span class="toggle"><input type="checkbox" id="editSpecialEnabled"><span class="track"></span><span class="thumb"></span></span>
-    </label>
-    <div id="editVariantList" style="margin-top:8px;"></div>
-    <div class="row" style="margin-top:8px;">
-      <input type="text" id="editNewVariant" placeholder="Add variant">
-      <button class="ghost" id="editAddVariantBtn" style="flex:0 0 auto;">Add</button>
-    </div>
-
-    <h3 style="margin-top:18px;">Display mode (this device)</h3>
-    <div class="segmented" id="viewModeSeg">
-      <div class="segIndicator" id="segIndicator"></div>
-      <button data-mode="controller">Controller</button>
-      <button data-mode="combined" class="active">Both</button>
-      <button data-mode="tv">Poker View</button>
-    </div>
-    <p class="smallnote">On the device connected to your TV, pick "Poker View" — a clean full-screen table, live-synced with whatever the controller device does. On your phone, use "Controller" (just the buttons) or "Both" (table + controls together) to run the game.</p>
-
-    <div class="closeRow">
-      <button class="danger" id="resetGameBtn">Reset entire game</button>
-      <button class="primary" id="closeSettingsBtn">Done</button>
-    </div>
-  </div>
-</div>
-
-<!-- add buy-in modal -->
-<div class="modalOverlay" id="buyinModal">
-  <div class="modal">
-    <h3 id="buyinModalTitle">Add buy-in</h3>
-    <div class="row" id="buyinPresets"></div>
-    <label style="margin-top:12px;">Custom amount ($)</label>
-    <input type="number" id="buyinCustomAmt" min="0" step="1">
-    <div class="closeRow">
-      <button class="ghost" id="buyinCancelBtn">Cancel</button>
-      <button class="ok" id="buyinConfirmBtn">Add</button>
-    </div>
-  </div>
-</div>
-
-<!-- new/edit profile modal -->
-<div class="modalOverlay" id="profileModal">
-  <div class="modal">
-    <h3>New profile</h3>
-    <div class="photoPicker" id="photoPicker">Tap to add photo</div>
-    <input type="file" id="photoFileInput" accept="image/*" style="display:none;">
-    <label>Name</label>
-    <input type="text" id="profileNameInput" maxlength="18" placeholder="Name">
-    <label class="toggleRow" style="margin-top:14px;" id="profileSaveRow">
-      <span class="toggleRow-text">Save this profile so it's available on any device next time</span>
-      <span class="toggle"><input type="checkbox" id="profileSaveCheckbox" checked><span class="track"></span><span class="thumb"></span></span>
-    </label>
-    <div class="closeRow">
-      <button class="danger" id="profileDeleteBtn" style="display:none;margin-right:auto;">Delete profile</button>
-      <button class="ghost" id="profileCancelBtn">Cancel</button>
-      <button class="ok" id="profileSaveBtn">Add to table</button>
-    </div>
-  </div>
-</div>
-
-<!-- add player joining mid-game: guest quick-add or pick a saved cloud profile -->
-<div class="modalOverlay" id="lateJoinModal">
-  <div class="modal">
-    <h3>Player joining now</h3>
-    <div id="lateJoinProfileGrid" class="profileGrid"></div>
-    <label>Guest name (no photo, not saved)</label>
-    <div class="row">
-      <input type="text" id="lateJoinGuestName" maxlength="18" placeholder="Name">
-      <button class="ok" id="lateJoinGuestAddBtn" style="flex:0 0 auto;">Add</button>
-    </div>
-    <div class="closeRow">
-      <button class="ghost" id="lateJoinCancelBtn">Cancel</button>
-    </div>
-  </div>
-</div>
-
-<!--
-  OPTIONAL: shared cloud profiles (name + photo synced across every device/friend).
-  Leave firebaseConfig.apiKey as "YOUR_API_KEY" to run in local-only mode (each
-  device keeps its own profile list). To turn on cross-device sync:
-    1. https://console.firebase.google.com -> Add project (free "Spark" plan)
-    2. Build > Firestore Database > Create database (start in test mode is fine
-       for a friend group, or use the security rules from the project README)
-    3. Project settings (gear icon) > General > "Your apps" > Add app > Web (</>)
-    4. Copy the firebaseConfig object it gives you and paste it in below
--->
-<script type="module">
-  const firebaseConfig = {
-    apiKey: "AIzaSyBwzrnfmq7NRNwL9SIOgs1nrLrM3QNtMIk",
-    authDomain: "poker-74f41.firebaseapp.com",
-    projectId: "poker-74f41",
-    storageBucket: "poker-74f41.firebasestorage.app",
-    messagingSenderId: "143618869900",
-    appId: "1:143618869900:web:fc006ddd9827e63c53c9a9"
-  };
-
-  window.pokerCloud = { ready:false, enabled:false };
-
-  if(firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY"){
-    try{
-      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-      const { getFirestore, collection, getDocs, getDoc, doc, setDoc, deleteDoc, onSnapshot } =
-        await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
-      const app = initializeApp(firebaseConfig);
-      const db = getFirestore(app);
-
-      window.pokerCloud = {
-        ready: true,
-        enabled: true,
-        async loadProfiles(){
-          const snap = await getDocs(collection(db, "profiles"));
-          const out = [];
-          snap.forEach(d=> out.push(d.data()));
-          return out;
-        },
-        async saveProfile(profile){
-          await setDoc(doc(db, "profiles", profile.id), profile);
-        },
-        async deleteProfile(id){
-          await deleteDoc(doc(db, "profiles", id));
-        },
-        async pushGame(gameState){
-          await setDoc(doc(db, "games", "active"), gameState);
-        },
-        watchGame(callback){
-          return onSnapshot(doc(db, "games", "active"), snap=>{
-            callback(snap.exists() ? snap.data() : null);
-          });
-        },
-        async fetchGame(){
-          const snap = await getDoc(doc(db, "games", "active"));
-          return snap.exists() ? snap.data() : null;
-        }
-      };
-    }catch(e){
-      console.warn("Cloud profiles unavailable (offline or misconfigured) — running local-only.", e);
-      window.pokerCloud = { ready:true, enabled:false };
-    }
-  } else {
-    window.pokerCloud = { ready:true, enabled:false };
-  }
-</script>
+<div class="nav"><div class="nav-in" id="nav"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
-"use strict";
+'use strict';
 
-/* ---------------------------------------------------------------
-   STATE
---------------------------------------------------------------- */
-const STORAGE_KEY = "pokerTableMonitor.v1";
-const SEAT_COLORS = ["#e0b13d","#2e6fb0","#c0392b","#3fae6a","#9b59b6","#e67e22","#1abc9c","#e84393","#fdcb6e","#00b894"];
+/* ---------- constants & helpers ---------- */
+var KEY = 'poker-night-ledger-v1';
+var QUICK = [10, 25, 50, 100];              // fixed buy-in amounts, in dollars
+var COLS = ['players', 'sessions', 'payments'];
+var PALETTE = ['#b3202a', '#1f7a4d', '#2f63b5', '#c58a12', '#7a3b9e', '#d2691e', '#0e7c86', '#5b6b73', '#a8437a', '#6b8e23'];
+var CROWN = '<svg class="crown" viewBox="0 0 24 24" role="img" aria-label="Leader"><path fill="#d9a93a" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/><rect x="5" y="20" width="14" height="2" rx="1" fill="#f3d27a"/></svg>';
+var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-let state = null;
-let prevStateSnapshot = null; // for undo
-const VALID_VIEW_MODES = ["controller","combined","tv"];
-let viewMode = localStorage.getItem("pokerTableMonitor.viewMode");
-if(!VALID_VIEW_MODES.includes(viewMode)) viewMode = "combined";
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function num(x){ return (typeof x === 'number' && isFinite(x)) ? Math.round(x) : 0; }
+function str(x, n){ return (typeof x === 'string' ? x : '').trim().slice(0, n); }
+function sum(a){ return a.reduce(function(t, x){ return t + x; }, 0); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function todayStr(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function dateLabel(s){
+  var p = s.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+}
+function money(c, sign){
+  var neg = c < 0, a = Math.abs(c), dec = (a % 100 === 0) ? 0 : 2;
+  var s = '$' + (a / 100).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return neg ? '\u2212' + s : (sign && c > 0 ? '+' + s : s);
+}
+function parseMoney(v){
+  var t = String(v).replace(/[$,\s]/g, '');
+  if (t === '') return { empty: true };
+  if (!/^\d*\.?\d{0,2}$/.test(t) || t === '.') return { bad: true };
+  return { cents: Math.round(parseFloat(t) * 100) };
+}
+function inputVal(c){ var d = c / 100; return (c % 100 === 0) ? String(d) : d.toFixed(2); }
 
-function defaultState(){
+/* ---------- storage backends ---------- */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBwzrnfmq7NRNwL9SIOgs1nrLrM3QNtMIk",
+  authDomain: "poker-74f41.firebaseapp.com",
+  projectId: "poker-74f41",
+  storageBucket: "poker-74f41.firebasestorage.app",
+  messagingSenderId: "143618869900",
+  appId: "1:143618869900:web:fc006ddd9827e63c53c9a9"
+};
+var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+var PREFIX = 'ledger_';   // keeps the ledger apart from the table monitor's data
+
+function firestoreStore(fs, db, onError){
+  function col(name){ return fs.collection(db, PREFIX + name); }
+  function ref(name, id){ return fs.doc(db, PREFIX + name, id); }
   return {
-    phase: "setup", // setup | playing | endgame
-    players: [],       // {id,name,color,photo,profileId,buyIns:[amt,...],active:true,joinedHand:1}
-    dealerIndex: 0,     // index into players[] (fixed seating array, not active-only)
-    handNumber: 1,
-    orbitNumber: 1,
-    handsIntoOrbit: 0,
-    smallBlind: 1,
-    bigBlind: 2,
-    defaultBuyin: 20,
-    specialEnabled: false,
-    specialVariants: ["Omaha","Omaha Hi-Lo","Pineapple","Short Deck Hold'em"],
-    currentOrbitSpecial: null, // {slotIndex, variant}
-    lastOrbitSlot: null,
-    lastVariant: null,
-    history: [],
-    startedAt: null,
-    cashouts: {} // id -> amount (endgame)
+    mode: 'shared',
+    subscribe: function(name, cb){
+      return fs.onSnapshot(col(name), function(snap){
+        var m = {};
+        snap.docs.forEach(function(d){ m[d.id] = Object.assign({ id: d.id }, d.data()); });
+        cb(m);
+      }, onError);
+    },
+    newId: function(name){ return fs.doc(col(name)).id; },
+    set: function(name, id, data){ return fs.setDoc(ref(name, id), data); },
+    // merge: true deep-merges maps, so writing one player's entry leaves the others alone
+    update: function(name, id, patch){ return fs.setDoc(ref(name, id), patch, { merge: true }); },
+    del: function(name, id){ return fs.deleteDoc(ref(name, id)); }
   };
 }
 
-function loadState(){
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw) return JSON.parse(raw);
-  }catch(e){}
-  return defaultState();
-}
-function uid(){ return Math.random().toString(36).slice(2,9); }
-
-let deviceId = localStorage.getItem("pokerTableMonitor.deviceId");
-if(!deviceId){ deviceId = uid(); localStorage.setItem("pokerTableMonitor.deviceId", deviceId); }
-
-function persistLocal(){
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
-function saveState(){
-  persistLocal();
-  cloudPushGameState();
-}
-state = loadState();
-
-/* live cross-device game sync (optional — only active when cloud is configured).
-   Whichever device presses buttons pushes state; every device (including
-   pure "Force TV" displays) listens and mirrors it live. No AirPlay needed. */
-let cloudPushTimer = null;
-let cloudPushChain = Promise.resolve(); // serializes writes so a slow one can never land after a newer one
-function cloudPushGameState(){
-  clearTimeout(cloudPushTimer);
-  cloudPushTimer = setTimeout(()=>{
-    cloudPushChain = cloudPushChain.then(async ()=>{
-      const cloud = await waitForCloud(2000);
-      if(!cloud.enabled) return;
-      // strip photos that are already synced via the profiles collection, to keep the doc small
-      const slimPlayers = state.players.map(p=> p.profileId ? {...p, photo:null} : p);
-      try{
-        await cloud.pushGame({ ...state, players: slimPlayers, _writerId: deviceId, _updatedAt: Date.now() });
-      }catch(e){ console.warn("Cloud game sync failed", e); }
-    });
-  }, 250);
-}
-let lastAppliedRemoteAt = 0;
-function applyRemoteState(remote){
-  if(!remote || remote._writerId === deviceId) return;
-  if(remote._updatedAt && remote._updatedAt < lastAppliedRemoteAt) return; // stale/out-of-order snapshot, ignore
-  if(remote._updatedAt) lastAppliedRemoteAt = remote._updatedAt;
-  remote = { ...remote, players: (remote.players||[]).map(p=>{
-    if(p.profileId && !p.photo){
-      const prof = profiles.find(x=>x.id===p.profileId);
-      if(prof && prof.photo) return {...p, photo: prof.photo};
-    }
-    return p;
-  })};
-  state = remote;
-  persistLocal();
-  prevStateSnapshot = null; // any local undo point is invalid now that state changed underneath us
-  if(state.phase === "playing"){
-    showScreen("game");
-    renderGame();
-    drawAllCanvases();
-  } else if(state.phase === "setup"){
-    showScreen("setup");
-    applyViewMode(); // clears a stuck Poker View overlay if this device was showing the table
+function localStore(){
+  var data = {}, subs = {};
+  COLS.forEach(function(c){ data[c] = {}; subs[c] = []; });
+  try { var raw = localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); COLS.forEach(function(c){ if (p[c]) data[c] = p[c]; }); } } catch (e) {}
+  function persist(){ try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
+  function emit(name){
+    var m = {};
+    for (var id in data[name]) m[id] = Object.assign({ id: id }, clone(data[name][id]));
+    subs[name].forEach(function(f){ f(m); });
   }
+  function merge(t, p){
+    for (var k in p){
+      var v = p[k];
+      if (v && typeof v === 'object' && !Array.isArray(v) && t[k] && typeof t[k] === 'object' && !Array.isArray(t[k])) merge(t[k], v);
+      else t[k] = clone(v);
+    }
+  }
+  return {
+    mode: 'local',
+    subscribe: function(name, cb){
+      subs[name].push(cb);
+      setTimeout(function(){ emit(name); }, 0);
+      return function(){ subs[name] = subs[name].filter(function(f){ return f !== cb; }); };
+    },
+    newId: function(){ return 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); },
+    set: function(name, id, d){ data[name][id] = clone(d); persist(); emit(name); return Promise.resolve(); },
+    update: function(name, id, patch){
+      if (!data[name][id]) return Promise.reject({ code: 'invalid_argument' });
+      merge(data[name][id], patch); persist(); emit(name); return Promise.resolve();
+    },
+    del: function(name, id){ delete data[name][id]; persist(); emit(name); return Promise.resolve(); }
+  };
 }
-async function initCloudGameSync(){
-  const cloud = await waitForCloud(4000);
-  if(!cloud.enabled) return;
-  cloud.watchGame(applyRemoteState);
 
-  // Browsers throttle (and eventually fully freeze) realtime listeners in
-  // background/unfocused tabs, which can leave a Poker View window stuck behind.
-  // A periodic fetch plus an immediate refresh on any "we're back" signal makes
-  // it self-heal as soon as the tab runs again, from whichever trigger fires first.
-  const resync = ()=> cloud.fetchGame().then(applyRemoteState).catch(()=>{});
-  setInterval(resync, 3000);
-  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) resync(); });
-  window.addEventListener("focus", resync);
-  window.addEventListener("pageshow", resync);
-  window.addEventListener("online", resync);
+/* ---------- state ---------- */
+var store = null, cloudError = false;
+var state = {
+  mode: 'loading', tab: 'balances', sessionId: null,
+  players: {}, sessions: {}, payments: {}, loaded: {},
+  newNight: null, confirm: null, hidden: {}
+};
+var $app = document.getElementById('app');
+var $nav = document.getElementById('nav');
+var $pill = document.getElementById('pill');
+var $toast = document.getElementById('toast');
+
+function toast(msg){
+  $toast.textContent = msg; $toast.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(function(){ $toast.classList.remove('show'); }, 3800);
+}
+function fail(e){
+  if (e && e.code === 'invalid_argument') toast('You can view this ledger but not change that.');
+  else toast('Could not save that. Check your connection and try again.');
+}
+var queues = {};
+function run(key, fn){
+  var prev = queues[key] || Promise.resolve();
+  var next = prev.catch(function(){}).then(fn);
+  queues[key] = next;
+  return next.catch(fail);
 }
 
-// Keep the screen awake while showing the table so a Poker View display never
-// dims/sleeps mid-game (and staying "in use" also helps avoid background throttling).
-let wakeLock = null;
-async function requestWakeLock(){
-  if(!("wakeLock" in navigator) || wakeLock) return;
-  try{ wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", ()=>{ wakeLock=null; }); }catch(e){}
-}
-function releaseWakeLock(){
-  if(wakeLock){ wakeLock.release().catch(()=>{}); wakeLock=null; }
-}
-document.addEventListener("visibilitychange", ()=>{
-  if(!document.hidden && (viewMode==="tv" || document.getElementById("tvOnlyScreen").classList.contains("active"))) requestWakeLock();
-});
-
-/* ---------------------------------------------------------------
-   ROTATION LOGIC
---------------------------------------------------------------- */
-function activeIndices(){
-  const out=[];
-  state.players.forEach((p,i)=>{ if(p.active) out.push(i); });
+/* ---------- cleaning data from the store ---------- */
+function cleanPlayers(m){
+  var out = {};
+  for (var id in m){ var d = m[id]; out[id] = { id: id, name: str(d.name, 30) || 'Player', createdAt: num(d.createdAt) }; }
   return out;
 }
-
-function computeBlindsFor(dealerIdx){
-  const act = activeIndices();
-  const n = act.length;
-  if(n < 2) return null;
-  const pos = act.indexOf(dealerIdx);
-  const safePos = pos === -1 ? 0 : pos;
-  if(n === 2){
-    return { dealer: act[safePos], sb: act[safePos], bb: act[(safePos+1)%n] };
-  }
-  return { dealer: act[safePos], sb: act[(safePos+1)%n], bb: act[(safePos+2)%n] };
-}
-
-function currentBlinds(){
-  return computeBlindsFor(state.dealerIndex);
-}
-
-function pickNewOrbitSpecial(){
-  const n = activeIndices().length;
-  if(n < 1 || !state.specialEnabled || state.specialVariants.length === 0){
-    state.currentOrbitSpecial = null;
-    return;
-  }
-  let slot = Math.floor(Math.random()*n);
-  if(n > 1 && state.lastOrbitSlot !== null && slot === state.lastOrbitSlot){
-    slot = (slot + 1 + Math.floor(Math.random()*(n-1))) % n;
-  }
-  let variant = state.specialVariants[Math.floor(Math.random()*state.specialVariants.length)];
-  if(state.specialVariants.length > 1 && variant === state.lastVariant){
-    const others = state.specialVariants.filter(v=>v!==state.lastVariant);
-    variant = others[Math.floor(Math.random()*others.length)];
-  }
-  state.currentOrbitSpecial = { slotIndex: slot, variant };
-  state.lastOrbitSlot = slot;
-  state.lastVariant = variant;
-}
-
-function isSpecialHandNow(){
-  return !!(state.specialEnabled && state.currentOrbitSpecial && state.currentOrbitSpecial.slotIndex === state.handsIntoOrbit);
-}
-
-function advanceHand(){
-  prevStateSnapshot = JSON.stringify(state);
-  const act = activeIndices();
-  if(act.length < 2) return;
-  const pos = act.indexOf(state.dealerIndex);
-  const safePos = pos === -1 ? 0 : pos;
-  const nextPos = (safePos+1) % act.length;
-  state.dealerIndex = act[nextPos];
-  state.handNumber += 1;
-  state.handsIntoOrbit = (state.handsIntoOrbit + 1) % act.length;
-
-  const b = currentBlinds();
-  state.history.unshift({
-    hand: state.handNumber,
-    dealer: b ? state.players[b.dealer].name : "-",
-    sb: b ? state.players[b.sb].name : "-",
-    bb: b ? state.players[b.bb].name : "-",
-    special: isSpecialHandNow() ? state.currentOrbitSpecial.variant : null
-  });
-  state.history = state.history.slice(0,50);
-
-  if(state.handsIntoOrbit === 0){
-    state.orbitNumber += 1;
-    pickNewOrbitSpecial();
-  }
-  saveState();
-  renderGame();
-  drawAllCanvases();
-  if(isSpecialHandNow()) playChime();
-}
-
-function undoHand(){
-  if(!prevStateSnapshot) return;
-  state = JSON.parse(prevStateSnapshot);
-  prevStateSnapshot = null;
-  saveState();
-  renderGame();
-  drawAllCanvases();
-}
-
-/* ---------------------------------------------------------------
-   SETUP SCREEN
---------------------------------------------------------------- */
-const setupPlayerList = document.getElementById("setupPlayerList");
-const newPlayerName = document.getElementById("newPlayerName");
-let setupPlayers = []; // {id,name,photo,profileId}
-
-function avatarHTML(p, size){
-  if(p.photo) return `<img src="${p.photo}" alt="">`;
-  return initials(p.name||"?");
-}
-
-function renderSetupPlayers(){
-  setupPlayerList.innerHTML = "";
-  setupPlayers.forEach((p,i)=>{
-    const row = document.createElement("div");
-    row.className = "playerRow";
-    row.innerHTML = `
-      <div class="avatarWrap" style="background:${p.photo?'#000':SEAT_COLORS[i%SEAT_COLORS.length]}">${avatarHTML(p)}</div>
-      <div class="name">${p.name}</div>
-      <button class="icon ghost" data-act="up" data-i="${i}">↑</button>
-      <button class="icon ghost" data-act="down" data-i="${i}">↓</button>
-      <button class="icon danger" data-act="del" data-i="${i}">✕</button>
-    `;
-    setupPlayerList.appendChild(row);
-  });
-  renderStartSBOptions();
-  renderProfileGrid();
-}
-setupPlayerList.addEventListener("click", (e)=>{
-  const btn = e.target.closest("button"); if(!btn) return;
-  const i = parseInt(btn.dataset.i,10);
-  const act = btn.dataset.act;
-  if(act==="del") setupPlayers.splice(i,1);
-  if(act==="up" && i>0) [setupPlayers[i-1],setupPlayers[i]]=[setupPlayers[i],setupPlayers[i-1]];
-  if(act==="down" && i<setupPlayers.length-1) [setupPlayers[i+1],setupPlayers[i]]=[setupPlayers[i],setupPlayers[i+1]];
-  renderSetupPlayers();
-});
-document.getElementById("addPlayerBtn").addEventListener("click", addSetupPlayer);
-newPlayerName.addEventListener("keydown", e=>{ if(e.key==="Enter") addSetupPlayer(); });
-function addSetupPlayer(){
-  const name = newPlayerName.value.trim();
-  if(!name) return;
-  setupPlayers.push({id:uid(), name, photo:null, profileId:null});
-  newPlayerName.value="";
-  renderSetupPlayers();
-  newPlayerName.focus();
-}
-
-/* ---------------------------------------------------------------
-   PROFILES (local cache + optional cloud sync)
---------------------------------------------------------------- */
-const PROFILES_KEY = "pokerTableMonitor.profiles";
-let profiles = [];
-try{ profiles = JSON.parse(localStorage.getItem(PROFILES_KEY)) || []; }catch(e){ profiles = []; }
-
-function saveProfilesLocal(){
-  localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
-}
-function upsertLocalProfile(p){
-  const i = profiles.findIndex(x=>x.id===p.id);
-  if(i===-1) profiles.push(p); else profiles[i]=p;
-  saveProfilesLocal();
-}
-
-function updateCloudNoteCount(){
-  const note = document.getElementById("cloudNote");
-  if(!note || !note.classList.contains("on")) return;
-  note.querySelector("span:last-child").textContent = `Cloud profiles connected — ${profiles.length} saved`;
-}
-function renderProfileGrid(){
-  const host = document.getElementById("profileGridHost");
-  host.innerHTML = "";
-  updateCloudNoteCount();
-  const selectedIds = new Set(setupPlayers.filter(p=>p.profileId).map(p=>p.profileId));
-  profiles.forEach(p=>{
-    const chip = document.createElement("button");
-    chip.className = "profileChip" + (selectedIds.has(p.id) ? " selected" : "");
-    chip.dataset.id = p.id;
-    chip.innerHTML = `<div class="avatarWrap">${p.photo?`<img src="${p.photo}" alt="">`:initials(p.name)}</div><span>${p.name}</span><button class="editPencil" data-edit-id="${p.id}" title="Edit profile">✎</button>`;
-    host.appendChild(chip);
-  });
-  const addChip = document.createElement("button");
-  addChip.className = "profileChip addNew";
-  addChip.id = "newProfileChip";
-  addChip.innerHTML = `<div class="avatarWrap">+</div><span>New profile</span>`;
-  host.appendChild(addChip);
-}
-document.getElementById("profileGridHost").addEventListener("click", (e)=>{
-  const pencil = e.target.closest(".editPencil");
-  if(pencil){
-    const prof = profiles.find(p=>p.id===pencil.dataset.editId);
-    if(prof) openProfileModal({ editProfile: prof });
-    return;
-  }
-  const chip = e.target.closest(".profileChip"); if(!chip) return;
-  if(chip.id === "newProfileChip"){ openProfileModal({}); return; }
-  const id = chip.dataset.id;
-  const already = setupPlayers.find(p=>p.profileId===id);
-  if(already){
-    setupPlayers = setupPlayers.filter(p=>p.profileId!==id);
-  } else {
-    const prof = profiles.find(p=>p.id===id);
-    if(prof) setupPlayers.push({id:uid(), name:prof.name, photo:prof.photo, profileId:prof.id});
-  }
-  renderSetupPlayers();
-});
-
-/* new/edit profile modal */
-const profileModal = document.getElementById("profileModal");
-const photoPicker = document.getElementById("photoPicker");
-const photoFileInput = document.getElementById("photoFileInput");
-let pendingPhoto = null;
-let profileModalLateJoin = false;
-let profileModalEditing = null; // the profile object being edited, or null when creating
-function openProfileModal(opts){
-  opts = opts || {};
-  pendingPhoto = opts.editProfile ? (opts.editProfile.photo || null) : null;
-  profileModalLateJoin = !!opts.lateJoin;
-  profileModalEditing = opts.editProfile || null;
-  photoPicker.innerHTML = pendingPhoto ? `<img src="${pendingPhoto}" alt="">` : "Tap to add photo";
-  document.getElementById("profileNameInput").value = opts.editProfile ? opts.editProfile.name : "";
-  document.getElementById("profileSaveCheckbox").checked = true;
-  document.getElementById("profileSaveRow").style.display = profileModalEditing ? "none" : "flex";
-  document.getElementById("profileDeleteBtn").style.display = profileModalEditing ? "block" : "none";
-  document.getElementById("profileSaveBtn").textContent = profileModalEditing ? "Save changes" : "Add to table";
-  document.querySelector("#profileModal h3").textContent = profileModalEditing ? "Edit profile" : (profileModalLateJoin ? "Add player joining now" : "New profile");
-  profileModal.classList.add("active");
-}
-photoPicker.addEventListener("click", ()=> photoFileInput.click());
-photoFileInput.addEventListener("change", ()=>{
-  const file = photoFileInput.files[0];
-  if(!file) return;
-  compressImageToSquareDataURL(file, 240).then(dataUrl=>{
-    pendingPhoto = dataUrl;
-    photoPicker.innerHTML = `<img src="${dataUrl}" alt="">`;
-  }).catch(()=>{ alert("Couldn't read that image."); });
-});
-document.getElementById("profileCancelBtn").addEventListener("click", ()=> profileModal.classList.remove("active"));
-document.getElementById("profileDeleteBtn").addEventListener("click", ()=>{
-  if(!profileModalEditing) return;
-  if(!confirm(`Delete ${profileModalEditing.name}'s saved profile? This can't be undone (players already on tonight's table list keep their name/photo).`)) return;
-  const id = profileModalEditing.id;
-  profiles = profiles.filter(p=>p.id!==id);
-  saveProfilesLocal();
-  cloudDeleteProfile(id);
-  renderProfileGrid();
-  profileModal.classList.remove("active");
-});
-document.getElementById("profileSaveBtn").addEventListener("click", ()=>{
-  const name = document.getElementById("profileNameInput").value.trim();
-  if(!name){ alert("Enter a name."); return; }
-
-  if(profileModalEditing){
-    const profile = { id: profileModalEditing.id, name, photo: pendingPhoto };
-    upsertLocalProfile(profile);
-    cloudSaveProfile(profile);
-    setupPlayers.forEach(p=>{ if(p.profileId===profile.id){ p.name=name; p.photo=pendingPhoto; } });
-    renderProfileGrid();
-    renderSetupPlayers();
-    profileModal.classList.remove("active");
-    return;
-  }
-
-  const save = document.getElementById("profileSaveCheckbox").checked;
-  const profId = uid();
-  if(save){
-    const profile = { id: profId, name, photo: pendingPhoto };
-    upsertLocalProfile(profile);
-    cloudSaveProfile(profile);
-  }
-  if(profileModalLateJoin){
-    const i = state.players.length;
-    state.players.push({
-      id: uid(), name, color: SEAT_COLORS[i%SEAT_COLORS.length],
-      photo: pendingPhoto, profileId: save ? profId : null,
-      buyIns:[state.defaultBuyin], active:true, joinedHand: state.handNumber
-    });
-    saveState(); renderGame(); drawAllCanvases();
-  } else {
-    setupPlayers.push({ id: uid(), name, photo: pendingPhoto, profileId: save ? profId : null });
-    if(save) renderProfileGrid();
-    renderSetupPlayers();
-  }
-  profileModal.classList.remove("active");
-});
-
-/* cloud sync (optional, degrades to local-only if not configured / offline) */
-function waitForCloud(timeoutMs){
-  return new Promise(resolve=>{
-    if(window.pokerCloud && window.pokerCloud.ready){ resolve(window.pokerCloud); return; }
-    const t0 = Date.now();
-    const iv = setInterval(()=>{
-      if((window.pokerCloud && window.pokerCloud.ready) || Date.now()-t0 > timeoutMs){
-        clearInterval(iv);
-        resolve(window.pokerCloud || {ready:false, enabled:false});
-      }
-    }, 50);
-  });
-}
-async function initCloudProfiles(){
-  const note = document.getElementById("cloudNote");
-  const cloud = await waitForCloud(4000);
-  if(!cloud.enabled){
-    note.classList.remove("on");
-    note.querySelector("span:last-child").textContent = "Profiles saved on this device only (cloud sync not set up)";
-    return;
-  }
-  try{
-    const remote = await cloud.loadProfiles();
-    remote.forEach(p=> upsertLocalProfile(p));
-    renderProfileGrid();
-    note.classList.add("on");
-    updateCloudNoteCount();
-  }catch(e){
-    note.classList.remove("on");
-    note.querySelector("span:last-child").textContent = "Cloud profiles unreachable right now — using cached profiles";
-  }
-}
-function cloudSaveProfile(profile){
-  waitForCloud(2000).then(cloud=>{
-    if(cloud.enabled) cloud.saveProfile(profile).catch(e=> console.warn("Cloud save failed", e));
-  });
-}
-function cloudDeleteProfile(id){
-  waitForCloud(2000).then(cloud=>{
-    if(cloud.enabled) cloud.deleteProfile(id).catch(e=> console.warn("Cloud delete failed", e));
-  });
-}
-
-function compressImageToSquareDataURL(file, size){
-  return new Promise((resolve, reject)=>{
-    const reader = new FileReader();
-    reader.onerror = reject;
-    reader.onload = ()=>{
-      const img = new Image();
-      img.onerror = reject;
-      img.onload = ()=>{
-        const canvas = document.createElement("canvas");
-        canvas.width = size; canvas.height = size;
-        const ctx = canvas.getContext("2d");
-        const s = Math.min(img.naturalWidth, img.naturalHeight);
-        const sx = (img.naturalWidth - s)/2, sy = (img.naturalHeight - s)/2;
-        ctx.drawImage(img, sx, sy, s, s, 0, 0, size, size);
-        resolve(canvas.toDataURL("image/jpeg", 0.78));
+function cleanSessions(m){
+  var out = {};
+  for (var id in m){
+    var d = m[id], entries = {}, e = (d.entries && typeof d.entries === 'object') ? d.entries : {};
+    for (var pid in e){
+      var x = e[pid] || {};
+      entries[pid] = {
+        buyIns: Array.isArray(x.buyIns) ? x.buyIns.map(num).filter(function(n){ return n > 0; }) : [],
+        cashOut: (x.cashOut === null || x.cashOut === undefined) ? null : Math.max(0, num(x.cashOut))
       };
-      img.src = reader.result;
+    }
+    out[id] = {
+      id: id, title: str(d.title, 60),
+      date: (typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) ? d.date : todayStr(),
+      status: d.status === 'closed' ? 'closed' : 'open', entries: entries, createdAt: num(d.createdAt)
     };
-    reader.readAsDataURL(file);
-  });
-}
-
-function renderStartSBOptions(){
-  const sel = document.getElementById("setStartSB");
-  sel.innerHTML = "";
-  setupPlayers.forEach((p,i)=>{
-    const opt = document.createElement("option");
-    opt.value = i; opt.textContent = p.name;
-    sel.appendChild(opt);
-  });
-}
-
-// special hand variants (setup)
-function renderVariantList(){
-  const host = document.getElementById("variantList");
-  host.innerHTML = "";
-  state.specialVariants.forEach((v,i)=>{
-    const tag = document.createElement("span");
-    tag.className = "variantTag";
-    tag.innerHTML = `${v} <button data-i="${i}">✕</button>`;
-    host.appendChild(tag);
-  });
-}
-document.getElementById("variantList").addEventListener("click", e=>{
-  const btn = e.target.closest("button"); if(!btn) return;
-  state.specialVariants.splice(parseInt(btn.dataset.i,10),1);
-  renderVariantList();
-});
-document.getElementById("addVariantBtn").addEventListener("click", ()=>{
-  const inp = document.getElementById("newVariantName");
-  const v = inp.value.trim();
-  if(!v) return;
-  state.specialVariants.push(v);
-  inp.value="";
-  renderVariantList();
-});
-document.getElementById("setSpecialEnabled").addEventListener("change", e=>{
-  state.specialEnabled = e.target.checked;
-});
-
-document.getElementById("startGameBtn").addEventListener("click", ()=>{
-  if(setupPlayers.length < 2){ alert("Add at least 2 players."); return; }
-  const buyinAmt = parseFloat(document.getElementById("setDefaultBuyin").value)||0;
-  state.players = setupPlayers.map((p,i)=>({
-    id: p.id, name: p.name, color: SEAT_COLORS[i%SEAT_COLORS.length],
-    photo: p.photo||null, profileId: p.profileId||null,
-    buyIns:[buyinAmt],
-    active:true, joinedHand:1
-  }));
-  state.defaultBuyin = buyinAmt;
-  state.smallBlind = parseFloat(document.getElementById("setSmallBlind").value)||0;
-  state.bigBlind = parseFloat(document.getElementById("setBigBlind").value)||0;
-  state.specialEnabled = document.getElementById("setSpecialEnabled").checked;
-  const startSB = parseInt(document.getElementById("setStartSB").value,10) || 0;
-  // derive dealer from chosen SB seat (dealer = seat before SB, or SB itself if heads-up)
-  const n = state.players.length;
-  state.dealerIndex = n===2 ? startSB : (startSB - 1 + n) % n;
-  state.handNumber = 1;
-  state.orbitNumber = 1;
-  state.handsIntoOrbit = 0;
-  state.history = [];
-  state.startedAt = Date.now();
-  pickNewOrbitSpecial();
-  state.phase = "playing";
-  saveState();
-  showScreen("game");
-  renderGame();
-  drawAllCanvases();
-});
-
-/* ---------------------------------------------------------------
-   GAME SCREEN
---------------------------------------------------------------- */
-function moneyInPlay(){
-  return state.players.reduce((s,p)=>s + p.buyIns.reduce((a,b)=>a+b,0), 0);
-}
-
-function renderGame(){
-  const b = currentBlinds();
-  document.getElementById("handLabel").textContent = `Hand ${state.handNumber}`;
-  document.getElementById("orbitPill").textContent = `Orbit ${state.orbitNumber}`;
-  document.getElementById("moneyPill").textContent = `$${moneyInPlay().toFixed(0)} in play`;
-
-  const bannerHost = document.getElementById("specialBannerHost");
-  if(isSpecialHandNow()){
-    bannerHost.innerHTML = `<div class="specialBanner">🎉 SPECIAL HAND — ${state.currentOrbitSpecial.variant.toUpperCase()} 🎉</div>`;
-  } else {
-    bannerHost.innerHTML = "";
   }
-
-  const list = document.getElementById("gamePlayerList");
-  list.innerHTML = "";
-  state.players.forEach((p,i)=>{
-    const total = p.buyIns.reduce((a,c)=>a+c,0);
-    const row = document.createElement("div");
-    row.className = "playerRow" + (p.active ? "" : " sitout");
-    let badges = "";
-    if(b){
-      if(i===b.dealer) badges += `<span class="badge d">D</span>`;
-      if(i===b.sb) badges += `<span class="badge sb">SB</span>`;
-      if(i===b.bb) badges += `<span class="badge bb">BB</span>`;
+  return out;
+}
+function cleanPayments(m){
+  var out = {};
+  for (var id in m){
+    var d = m[id];
+    if (typeof d.from === 'string' && typeof d.to === 'string' && num(d.amount) > 0)
+      out[id] = { id: id, from: d.from, to: d.to, amount: num(d.amount), at: num(d.at) };
+  }
+  return out;
+}
+/* ---------- money logic ---------- */
+function totals(s){
+  var inn = 0, out = 0, missing = 0, n = 0;
+  for (var pid in s.entries){
+    var e = s.entries[pid]; n++;
+    inn += sum(e.buyIns);
+    if (e.cashOut === null) missing++; else out += e.cashOut;
+  }
+  return { inn: inn, out: out, missing: missing, n: n, diff: inn - out };
+}
+function computeNet(){
+  var net = {};
+  Object.keys(state.players).forEach(function(id){ net[id] = 0; });
+  Object.keys(state.sessions).forEach(function(sid){
+    var s = state.sessions[sid]; if (s.status !== 'closed') return;
+    for (var pid in s.entries){
+      var e = s.entries[pid];
+      net[pid] = (net[pid] || 0) + ((e.cashOut || 0) - sum(e.buyIns));
     }
-    row.innerHTML = `
-      <div class="avatarWrap" style="background:${p.photo?'#000':p.color}">${p.photo?`<img src="${p.photo}" alt="">`:initials(p.name)}</div>
-      <div class="name">${p.name}${badges}<small>Bought in: $${total.toFixed(0)}</small></div>
-      <div class="stack">
-        <button class="icon ghost" data-act="buyin" data-i="${i}">+ Buy-in</button>
-        <button class="icon ghost" data-act="sitout" data-i="${i}">${p.active?'Sit out':'Sit in'}</button>
-      </div>
-    `;
-    list.appendChild(row);
   });
-
-  document.getElementById("nextHandBtn").disabled = activeIndices().length < 2;
-  document.getElementById("tvNextHandBtn").disabled = activeIndices().length < 2;
-  document.getElementById("undoBtn").disabled = !prevStateSnapshot;
-  applyViewMode();
+  Object.keys(state.payments).forEach(function(id){
+    var p = state.payments[id];
+    net[p.from] = (net[p.from] || 0) + p.amount;   // paying reduces what you owe
+    net[p.to] = (net[p.to] || 0) - p.amount;       // receiving reduces what you're owed
+  });
+  return net;
 }
-
-document.getElementById("gamePlayerList").addEventListener("click", e=>{
-  const btn = e.target.closest("button"); if(!btn) return;
-  const i = parseInt(btn.dataset.i,10);
-  if(btn.dataset.act==="sitout"){
-    state.players[i].active = !state.players[i].active;
-    state.handsIntoOrbit = Math.min(state.handsIntoOrbit, Math.max(activeIndices().length-1,0));
-    saveState(); renderGame(); drawAllCanvases();
+function settle(net){
+  var cr = [], dr = [];
+  Object.keys(net).forEach(function(id){
+    if (net[id] > 0) cr.push([id, net[id]]); else if (net[id] < 0) dr.push([id, -net[id]]);
+  });
+  cr.sort(function(a, b){ return b[1] - a[1]; });
+  dr.sort(function(a, b){ return b[1] - a[1]; });
+  var out = [], i = 0, j = 0;
+  while (i < dr.length && j < cr.length){
+    var x = Math.min(dr[i][1], cr[j][1]);
+    out.push({ from: dr[i][0], to: cr[j][0], amount: x });
+    dr[i][1] -= x; cr[j][1] -= x;
+    if (dr[i][1] === 0) i++;
+    if (cr[j][1] === 0) j++;
   }
-  if(btn.dataset.act==="buyin"){
-    openBuyinModal(i);
-  }
-});
-
-/* player joining mid-game: guest quick-add, or pick a saved cloud profile */
-const lateJoinModal = document.getElementById("lateJoinModal");
-function addLatePlayer({name, photo, profileId}){
-  const i = state.players.length;
-  state.players.push({
-    id: uid(), name, color: SEAT_COLORS[i%SEAT_COLORS.length],
-    photo: photo||null, profileId: profileId||null,
-    buyIns:[state.defaultBuyin], active:true, joinedHand: state.handNumber
-  });
-  saveState(); renderGame(); drawAllCanvases();
+  return out;
 }
-function renderLateJoinProfileGrid(){
-  const host = document.getElementById("lateJoinProfileGrid");
-  host.innerHTML = "";
-  profiles.forEach(p=>{
-    const chip = document.createElement("button");
-    chip.className = "profileChip";
-    chip.dataset.id = p.id;
-    chip.innerHTML = `<div class="avatarWrap">${p.photo?`<img src="${p.photo}" alt="">`:initials(p.name)}</div><span>${p.name}</span>`;
-    host.appendChild(chip);
-  });
-  const addChip = document.createElement("button");
-  addChip.className = "profileChip addNew";
-  addChip.id = "lateJoinNewProfileChip";
-  addChip.innerHTML = `<div class="avatarWrap">+</div><span>New profile</span>`;
-  host.appendChild(addChip);
-}
-document.getElementById("lateJoinProfileGrid").addEventListener("click", (e)=>{
-  const chip = e.target.closest(".profileChip"); if(!chip) return;
-  lateJoinModal.classList.remove("active");
-  if(chip.id === "lateJoinNewProfileChip"){ openProfileModal({lateJoin:true}); return; }
-  const prof = profiles.find(p=>p.id===chip.dataset.id);
-  if(prof) addLatePlayer({name:prof.name, photo:prof.photo, profileId:prof.id});
-});
-document.getElementById("addLatePlayerBtn").addEventListener("click", ()=>{
-  renderLateJoinProfileGrid();
-  document.getElementById("lateJoinGuestName").value = "";
-  lateJoinModal.classList.add("active");
-});
-document.getElementById("lateJoinCancelBtn").addEventListener("click", ()=> lateJoinModal.classList.remove("active"));
-function addLateJoinGuest(){
-  const name = document.getElementById("lateJoinGuestName").value.trim();
-  if(!name) return;
-  addLatePlayer({name});
-  lateJoinModal.classList.remove("active");
-}
-document.getElementById("lateJoinGuestAddBtn").addEventListener("click", addLateJoinGuest);
-document.getElementById("lateJoinGuestName").addEventListener("keydown", e=>{ if(e.key==="Enter") addLateJoinGuest(); });
-
-document.getElementById("nextHandBtn").addEventListener("click", advanceHand);
-document.getElementById("tvNextHandBtn").addEventListener("click", advanceHand);
-document.getElementById("undoBtn").addEventListener("click", undoHand);
-
-/* buy-in modal */
-const buyinModal = document.getElementById("buyinModal");
-let buyinTargetIndex = null;
-function openBuyinModal(i){
-  buyinTargetIndex = i;
-  document.getElementById("buyinModalTitle").textContent = `Add buy-in — ${state.players[i].name}`;
-  const presets = document.getElementById("buyinPresets");
-  const base = state.defaultBuyin || 20;
-  presets.innerHTML = "";
-  [base, base*2, Math.round(base/2)].forEach(amt=>{
-    const b = document.createElement("button");
-    b.className="chip"; b.textContent = `$${amt}`;
-    b.addEventListener("click", ()=>{ document.getElementById("buyinCustomAmt").value = amt; });
-    presets.appendChild(b);
-  });
-  document.getElementById("buyinCustomAmt").value = base;
-  buyinModal.classList.add("active");
-}
-document.getElementById("buyinCancelBtn").addEventListener("click", ()=> buyinModal.classList.remove("active"));
-document.getElementById("buyinConfirmBtn").addEventListener("click", ()=>{
-  const amt = parseFloat(document.getElementById("buyinCustomAmt").value);
-  if(!isNaN(amt) && amt>0 && buyinTargetIndex!==null){
-    state.players[buyinTargetIndex].buyIns.push(amt);
-    saveState(); renderGame();
-  }
-  buyinModal.classList.remove("active");
-});
-
-/* ---------------------------------------------------------------
-   SETTINGS MODAL
---------------------------------------------------------------- */
-const settingsModal = document.getElementById("settingsModal");
-document.getElementById("settingsBtn").addEventListener("click", ()=>{
-  document.getElementById("editSB").value = state.smallBlind;
-  document.getElementById("editBB").value = state.bigBlind;
-  document.getElementById("editSpecialEnabled").checked = state.specialEnabled;
-  renderEditVariantList();
-  settingsModal.classList.add("active");
-  requestAnimationFrame(()=> setActiveSeg(viewMode));
-});
-document.getElementById("closeSettingsBtn").addEventListener("click", ()=>{
-  state.smallBlind = parseFloat(document.getElementById("editSB").value)||0;
-  state.bigBlind = parseFloat(document.getElementById("editBB").value)||0;
-  state.specialEnabled = document.getElementById("editSpecialEnabled").checked;
-  if(state.specialEnabled && !state.currentOrbitSpecial) pickNewOrbitSpecial();
-  saveState();
-  settingsModal.classList.remove("active");
-  renderGame(); drawAllCanvases();
-});
-function renderEditVariantList(){
-  const host = document.getElementById("editVariantList");
-  host.innerHTML = "";
-  state.specialVariants.forEach((v,i)=>{
-    const tag = document.createElement("span");
-    tag.className="variantTag";
-    tag.innerHTML = `${v} <button data-i="${i}">✕</button>`;
-    host.appendChild(tag);
+function pname(id){ return state.players[id] ? state.players[id].name : 'Former player'; }
+function sortedSessions(){
+  return Object.keys(state.sessions).map(function(k){ return state.sessions[k]; }).sort(function(a, b){
+    return a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt;
   });
 }
-document.getElementById("editVariantList").addEventListener("click", e=>{
-  const btn = e.target.closest("button"); if(!btn) return;
-  state.specialVariants.splice(parseInt(btn.dataset.i,10),1);
-  renderEditVariantList();
-});
-document.getElementById("editAddVariantBtn").addEventListener("click", ()=>{
-  const inp = document.getElementById("editNewVariant");
-  const v = inp.value.trim();
-  if(!v) return;
-  state.specialVariants.push(v);
-  inp.value="";
-  renderEditVariantList();
-});
-function startNewGame(){
-  state = defaultState();
-  setupPlayers = [];
-  saveState();
-  renderSetupPlayers();
-  renderVariantList();
-  document.getElementById("tvOnlyScreen").classList.remove("active");
-  releaseWakeLock();
-  showScreen("setup");
-}
-document.getElementById("resetGameBtn").addEventListener("click", ()=>{
-  if(!confirm("Reset the entire game? This clears all players and history.")) return;
-  settingsModal.classList.remove("active");
-  startNewGame();
-});
-document.getElementById("newGameFromEndBtn").addEventListener("click", ()=>{
-  if(!confirm("Start a new game? Tonight's roster and buy-in history will be cleared (settle-up amounts stay in your head, so make sure everyone's paid up first).")) return;
-  startNewGame();
-});
 
-function setActiveSeg(mode){
-  const buttons = document.querySelectorAll("#viewModeSeg button");
-  buttons.forEach(b=>{
-    b.classList.toggle("active", b.dataset.mode===mode);
-  });
-  const active = document.querySelector("#viewModeSeg button.active");
-  const indicator = document.getElementById("segIndicator");
-  if(active && indicator){
-    indicator.style.width = active.offsetWidth + "px";
-    indicator.style.transform = `translateX(${active.offsetLeft - 3}px)`;
-  }
-}
-document.getElementById("viewModeSeg").addEventListener("click", e=>{
-  const btn = e.target.closest("button"); if(!btn) return;
-  viewMode = btn.dataset.mode;
-  localStorage.setItem("pokerTableMonitor.viewMode", viewMode);
-  setActiveSeg(viewMode);
-  applyViewMode();
-});
-
-/* ---------------------------------------------------------------
-   END GAME / SETTLEMENT
---------------------------------------------------------------- */
-document.getElementById("endGameBtn").addEventListener("click", ()=>{
-  renderCashoutList();
-  showScreen("endgame");
-});
-document.getElementById("backToGameBtn").addEventListener("click", ()=> showScreen("game"));
-
-function renderCashoutList(){
-  const host = document.getElementById("cashoutList");
-  host.innerHTML = "";
-  state.players.forEach((p)=>{
-    const total = p.buyIns.reduce((a,c)=>a+c,0);
-    const row = document.createElement("div");
-    row.className = "playerRow";
-    row.innerHTML = `
-      <div class="avatarWrap" style="background:${p.photo?'#000':p.color}">${p.photo?`<img src="${p.photo}" alt="">`:initials(p.name)}</div>
-      <div class="name">${p.name}<small>Bought in: $${total.toFixed(0)}</small></div>
-      <input type="number" style="width:110px;" min="0" step="1" placeholder="Cash out $"
-        value="${state.cashouts[p.id] ?? ''}" data-id="${p.id}">
-    `;
-    host.appendChild(row);
-  });
-  host.querySelectorAll("input").forEach(inp=>{
-    inp.addEventListener("input", ()=>{
-      state.cashouts[inp.dataset.id] = parseFloat(inp.value)||0;
-      saveState();
-      updateConserveNote();
+/* ---------- history, stats, chart data ---------- */
+function history(){
+  var ss = Object.keys(state.sessions).map(function(k){ return state.sessions[k]; })
+    .filter(function(s){ return s.status === 'closed'; })
+    .sort(function(a, b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt; });
+  var ids = Object.keys(state.players), cum = {}, per = {}, run = {};
+  ids.forEach(function(id){ cum[id] = [0]; per[id] = []; run[id] = 0; });
+  ss.forEach(function(s, si){
+    ids.forEach(function(id){
+      var e = s.entries[id];
+      if (e){
+        var inn = sum(e.buyIns), r = (e.cashOut || 0) - inn;
+        run[id] += r;
+        per[id].push({ sid: s.id, idx: si, date: s.date, net: r, inn: inn, buys: e.buyIns.length });
+      }
+      cum[id].push(run[id]);
     });
   });
-  updateConserveNote();
+  return { sessions: ss, cum: cum, per: per };
 }
-function updateConserveNote(){
-  const totalBuyin = moneyInPlay();
-  const totalCashout = state.players.reduce((s,p)=> s + (state.cashouts[p.id]||0), 0);
-  const note = document.getElementById("conserveNote");
-  const diff = totalCashout - totalBuyin;
-  note.textContent = `Total bought in: $${totalBuyin.toFixed(0)} · Total cashed out: $${totalCashout.toFixed(0)}` +
-    (Math.abs(diff) > 0.5 ? `  ⚠️ off by $${Math.abs(diff).toFixed(0)} — recount chips` : "  ✓ matches");
+function streakOf(list){
+  if (!list.length) return null;
+  var last = list[list.length - 1].net;
+  if (last === 0) return { type: 'even', n: 1 };
+  var sg = last > 0 ? 1 : -1, n = 0;
+  for (var i = list.length - 1; i >= 0; i--){
+    var v = list[i].net;
+    if ((v > 0 ? 1 : v < 0 ? -1 : 0) === sg) n++; else break;
+  }
+  return { type: sg > 0 ? 'win' : 'loss', n: n };
 }
-
-document.getElementById("calcSettleBtn").addEventListener("click", ()=>{
-  const rows = state.players.map(p=>{
-    const total = p.buyIns.reduce((a,c)=>a+c,0);
-    const cashout = state.cashouts[p.id]||0;
-    return { name: p.name, net: cashout - total };
+function statsOf(list){
+  var n = list.length, total = sum(list.map(function(x){ return x.net; }));
+  var wins = list.filter(function(x){ return x.net > 0; }).length;
+  var nets = list.map(function(x){ return x.net; });
+  return {
+    n: n, total: total, avg: n ? Math.round(total / n) : 0, winRate: n ? Math.round(wins / n * 100) : 0,
+    best: n ? Math.max.apply(null, nets) : 0, worst: n ? Math.min.apply(null, nets) : 0,
+    rebuys: sum(list.map(function(x){ return Math.max(0, x.buys - 1); })), streak: streakOf(list)
+  };
+}
+function colorFor(pid){
+  var ids = Object.keys(state.players).sort(function(a, b){ return (state.players[a].createdAt - state.players[b].createdAt) || (a < b ? -1 : 1); });
+  var i = ids.indexOf(pid);
+  return PALETTE[(i < 0 ? 0 : i) % PALETTE.length];
+}
+function niceStep(raw){
+  var d = Math.max(raw / 100, 1), p = Math.pow(10, Math.floor(Math.log(d) / Math.LN10)), f = d / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p * 100;
+}
+function chartSvg(hist){
+  var n = hist.sessions.length; if (!n) return '';
+  var W = 360, H = 230, L = 50, R = 14, T = 14, B = 30;
+  var ids = Object.keys(state.players).filter(function(id){ return hist.per[id].length && !state.hidden[id]; });
+  var vals = [0];
+  ids.forEach(function(id){ hist.cum[id].forEach(function(v){ vals.push(v); }); });
+  var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
+  if (mx === mn){ mx += 1000; mn -= 1000; }
+  var step = niceStep((mx - mn) / 4), lo = Math.floor(mn / step) * step, hi = Math.ceil(mx / step) * step;
+  function X(i){ return L + (W - L - R) * i / n; }
+  function Y(v){ return T + (H - T - B) * (1 - (v - lo) / (hi - lo)); }
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Line chart of each player\'s running total across ' + n + ' finished ' + (n === 1 ? 'night' : 'nights') + '">';
+  for (var t = lo; t <= hi + 0.5; t += step){
+    var y = Y(t).toFixed(1), zero = t === 0;
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="' + (zero ? '#8a6a22' : '#e0d3b1') + '" stroke-width="' + (zero ? 1.4 : 1) + '"' + (zero ? '' : ' stroke-dasharray="3 3"') + '/>' +
+      '<text x="' + (L - 6) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="11" fill="#6c5a48">' + money(t) + '</text>';
+  }
+  var every = n > 8 ? Math.ceil(n / 6) : 1;
+  for (var i = 1; i <= n; i++){
+    if (i % every === 0 || i === n) s += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#6c5a48">' + i + '</text>';
+  }
+  s += '<text x="' + L + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#6c5a48">0</text>';
+  ids.forEach(function(id){
+    var pts = hist.cum[id].map(function(v, k){ return X(k).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ');
+    var c = colorFor(id), last = hist.cum[id][n];
+    s += '<polyline points="' + pts + '" fill="none" stroke="' + c + '" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>' +
+      '<circle cx="' + X(n).toFixed(1) + '" cy="' + Y(last).toFixed(1) + '" r="4.5" fill="' + c + '" stroke="#fff" stroke-width="1.5"/>';
   });
-  const txns = computeSettlement(rows);
-  const host = document.getElementById("settleTxns");
-  host.innerHTML = "";
-  rows.forEach(r=>{
-    const row = document.createElement("div");
-    row.className = "settleRow";
-    row.innerHTML = `<span>${r.name}</span><span class="${r.net>=0?'netpos':'netneg'}">${r.net>=0?'+':''}$${r.net.toFixed(0)}</span>`;
-    host.appendChild(row);
+  return s + '</svg>';
+}
+
+/* ---------- backup ---------- */
+function snapshotData(){
+  var out = { app: 'poker-night-ledger', exportedAt: new Date().toISOString(), players: {}, sessions: {}, payments: {} };
+  COLS.forEach(function(c){
+    for (var id in state[c]){ var d = clone(state[c][id]); delete d.id; out[c][id] = d; }
   });
-  const divider = document.createElement("div");
-  divider.style.cssText="height:1px;background:rgba(255,255,255,0.08);margin:10px 0;";
-  host.appendChild(divider);
-  if(txns.length===0){
-    host.innerHTML += `<p class="smallnote">Everyone's even — nobody owes anybody.</p>`;
-  }
-  txns.forEach(t=>{
-    const row = document.createElement("div");
-    row.className = "settleRow";
-    row.innerHTML = `<span>${t.from} → ${t.to}</span><span class="amt">$${t.amount.toFixed(0)}</span>`;
-    host.appendChild(row);
+  return out;
+}
+function exportData(){
+  var blob = new Blob([JSON.stringify(snapshotData(), null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'poker-ledger-' + todayStr() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+}
+function importData(text){
+  var d;
+  try { d = JSON.parse(text); } catch (e) { toast('That file is not a ledger backup.'); return; }
+  if (!d || typeof d !== 'object' || !COLS.some(function(c){ return d[c] && typeof d[c] === 'object'; })){ toast('That file is not a ledger backup.'); return; }
+  var n = 0, jobs = [];
+  COLS.forEach(function(c){
+    var m = d[c] && typeof d[c] === 'object' ? d[c] : {};
+    // arrays of docs with an id field also work
+    if (Array.isArray(m)){ var o = {}; m.forEach(function(x){ if (x && x.id) o[x.id] = x; }); m = o; }
+    Object.keys(m).forEach(function(id){
+      var doc = clone(m[id] || {}); delete doc.id; delete doc.recap;
+      if (!/^[A-Za-z0-9_-]{1,100}$/.test(id)) return;
+      n++; jobs.push(store.set(c, id, doc));
+    });
   });
-  document.getElementById("settlementResults").style.display="block";
-});
-
-function computeSettlement(rows){
-  const creditors = rows.filter(r=>r.net>0.01).map(r=>({name:r.name, amt:r.net})).sort((a,b)=>b.amt-a.amt);
-  const debtors = rows.filter(r=>r.net<-0.01).map(r=>({name:r.name, amt:-r.net})).sort((a,b)=>b.amt-a.amt);
-  const txns = [];
-  let i=0,j=0;
-  while(i<debtors.length && j<creditors.length){
-    const pay = Math.min(debtors[i].amt, creditors[j].amt);
-    if(pay > 0.01) txns.push({from:debtors[i].name, to:creditors[j].name, amount:pay});
-    debtors[i].amt -= pay;
-    creditors[j].amt -= pay;
-    if(debtors[i].amt < 0.02) i++;
-    if(creditors[j].amt < 0.02) j++;
-  }
-  return txns;
+  if (!n){ toast('Nothing to import in that file.'); return; }
+  Promise.all(jobs).then(function(){ toast('Imported ' + n + ' records.'); }, fail);
 }
 
-/* ---------------------------------------------------------------
-   CANVAS RENDERING (shared by the in-controller table preview and Poker View)
---------------------------------------------------------------- */
-const imageCache = new Map();
-function getLoadedImage(dataUrl){
-  if(!dataUrl) return null;
-  let entry = imageCache.get(dataUrl);
-  if(!entry){
-    const img = new Image();
-    entry = {img, loaded:false};
-    img.onload = ()=>{ entry.loaded = true; drawAllCanvases(); };
-    img.src = dataUrl;
-    imageCache.set(dataUrl, entry);
-  }
-  return entry.loaded ? entry.img : null;
-}
-function drawImageCover(ctx, img, dx, dy, dw, dh){
-  const iw=img.naturalWidth||1, ih=img.naturalHeight||1;
-  const scale = Math.max(dw/iw, dh/ih);
-  const sw = dw/scale, sh = dh/scale;
-  const sx = (iw-sw)/2, sy = (ih-sh)/2;
-  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+/* ---------- views ---------- */
+function balancesView(){
+  var net = computeNet(), nights = {};
+  Object.keys(state.sessions).forEach(function(sid){
+    var s = state.sessions[sid]; if (s.status !== 'closed') return;
+    for (var pid in s.entries) nights[pid] = (nights[pid] || 0) + 1;
+  });
+  var used = {};
+  Object.keys(state.sessions).forEach(function(sid){ for (var pid in state.sessions[sid].entries) used[pid] = true; });
+  Object.keys(state.payments).forEach(function(id){ used[state.payments[id].from] = true; used[state.payments[id].to] = true; });
+
+  var list = Object.keys(state.players).map(function(k){ return state.players[k]; }).sort(function(a, b){
+    return (net[b.id] || 0) - (net[a.id] || 0) || a.name.localeCompare(b.name);
+  });
+  var maxAbs = 0;
+  list.forEach(function(p){ maxAbs = Math.max(maxAbs, Math.abs(net[p.id] || 0)); });
+  var h = '<h2>Balances</h2><p class="sub">Totals from finished nights, adjusted for payments you have marked as paid.</p>';
+  if (!list.length) h += '<div class="card empty">No players yet. Add everyone who plays below.</div>';
+  list.forEach(function(p, i){
+    var n = net[p.id] || 0, cls = n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+    var played = nights[p.id] || 0, leader = i === 0 && n > 0 && played > 0;
+    var label = n > 0 ? 'is owed' : n < 0 ? 'owes' : 'all even';
+    var pct = maxAbs ? Math.round(Math.abs(n) / maxAbs * 100) : 0;
+    h += '<div class="card lb' + (leader ? ' top1' : '') + '">' +
+      '<div class="rank' + (played && i < 3 ? ' r' + (i + 1) : '') + '" aria-label="' + (played ? 'Rank ' + (i + 1) : 'Not ranked yet') + '">' + (played ? (i + 1) : '\u2013') + '</div>' +
+      '<div class="lb-main"><div class="nm">' + esc(p.name) + (leader ? CROWN : '') + '</div><div class="meta">' +
+      played + ' finished ' + (played === 1 ? 'night' : 'nights') + '</div>' +
+      '<div class="bar' + (state.animBars ? ' grow' : '') + '" aria-hidden="true"><i class="' + cls + '" style="width:' + pct + '%"></i></div></div>' +
+      '<div class="row" style="gap:6px"><div class="figure"><div class="big ' + cls + '">' + (n === 0 ? '$0' : money(Math.abs(n))) +
+      '</div><div class="meta">' + label + '</div></div>' +
+      (used[p.id] ? '' : '<button class="btn quiet small" data-a="rmplayer" data-pid="' + esc(p.id) + '" aria-label="Remove ' + esc(p.name) + '">Remove</button>') +
+      '</div></div>';
+  });
+  h += '<div class="card"><label class="f" for="newplayer" style="margin-top:0">Add a player</label><div class="addrow">' +
+    '<input type="text" id="newplayer" maxlength="30" placeholder="Name" autocomplete="off" data-enter="addplayer">' +
+    '<button class="btn primary" data-a="addplayer">Add</button></div></div>';
+  h += '<div class="card"><h3>Backup</h3><p class="meta" style="margin:4px 0 10px">Download everything as a file, or load a backup file. Loading adds to what is here and replaces records with the same ID.</p>' +
+    '<div class="foot" style="margin:0"><button class="btn" data-a="exportdata">Download backup</button>' +
+    '<label class="btn filebtn">Load backup<input type="file" accept="application/json,.json" id="importfile" aria-label="Load backup file"></label></div></div>';
+  return h;
 }
 
-let noisePatternCache = null;
-function getFeltNoisePattern(){
-  if(noisePatternCache) return noisePatternCache;
-  const tile = document.createElement("canvas");
-  tile.width = 120; tile.height = 120;
-  const tctx = tile.getContext("2d");
-  for(let i=0;i<220;i++){
-    const px = Math.random()*120, py = Math.random()*120, pr = Math.random()*1.1+0.2;
-    tctx.beginPath(); tctx.arc(px,py,pr,0,Math.PI*2);
-    tctx.fillStyle = Math.random()>0.5 ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.4)";
-    tctx.fill();
-  }
-  noisePatternCache = tctx.createPattern(tile, "repeat");
-  return noisePatternCache;
-}
-
-function drawScene(canvas){
-  const ctx = canvas.getContext("2d");
-  const w = canvas.width, h = canvas.height;
-  const u = Math.min(w,h);
-  const now = Date.now();
-  ctx.clearRect(0,0,w,h);
-
-  // background: deep vignette + faint suit pattern
-  const bgGrad = ctx.createRadialGradient(w/2,h*0.45,10,w/2,h*0.45,w*0.75);
-  bgGrad.addColorStop(0,"#16241a"); bgGrad.addColorStop(0.7,"#0a120c"); bgGrad.addColorStop(1,"#050805");
-  ctx.fillStyle = bgGrad; ctx.fillRect(0,0,w,h);
-  ctx.save();
-  ctx.globalAlpha = 0.05;
-  ctx.fillStyle = "#e0b13d";
-  ctx.font = `${h*0.09}px -apple-system,sans-serif`;
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  const suits = ["♠","♥","♦","♣"];
-  for(let gx=0; gx<6; gx++){
-    for(let gy=0; gy<4; gy++){
-      ctx.fillText(suits[(gx+gy)%4], (gx+0.5)*(w/6), (gy+0.5)*(h/4));
+function nightsView(){
+  var h = '<div class="row"><h2>Nights</h2><button class="btn primary" data-a="newnight">New night</button></div>';
+  if (state.newNight){
+    var nn = state.newNight, ps = Object.keys(state.players).map(function(k){ return state.players[k]; })
+      .sort(function(a, b){ return a.name.localeCompare(b.name); });
+    h += '<div class="card"><h3>Start a night</h3>' +
+      '<label class="f" for="nn-date">Date</label><input type="date" id="nn-date" value="' + esc(nn.date) + '" data-a="nn-date">' +
+      '<label class="f" for="nn-title">Name (optional)</label><input type="text" id="nn-title" maxlength="60" placeholder="Friday at Sam\'s" value="' + esc(nn.title) + '" data-a="nn-title">' +
+      '<label class="f">Who is playing?</label>';
+    if (!ps.length) h += '<p class="meta">Add your players on the Balances tab first.</p>';
+    else {
+      h += '<div class="picks">';
+      ps.forEach(function(p){
+        h += '<label class="pick"><input type="checkbox" data-a="pick" data-pid="' + esc(p.id) + '"' + (nn.picked[p.id] ? ' checked' : '') + '> ' + esc(p.name) + '</label>';
+      });
+      h += '</div>';
     }
+    h += '<div class="foot"><button class="btn primary" data-a="createnight"' + (ps.length ? '' : ' disabled') + '>Start night</button>' +
+      '<button class="btn" data-a="cancelnight">Cancel</button></div></div>';
   }
-  ctx.restore();
-
-  // header row
-  ctx.textAlign="left"; ctx.textBaseline="top";
-  ctx.fillStyle="#e0b13d"; ctx.font=`800 ${h*0.034}px -apple-system,sans-serif`;
-  ctx.fillText(`♠ Hand ${state.handNumber}`, w*0.03, h*0.025);
-  ctx.fillStyle="#a9b3ab"; ctx.font=`500 ${h*0.019}px -apple-system,sans-serif`;
-  ctx.fillText(`Orbit ${state.orbitNumber}`, w*0.03, h*0.065);
-
-  ctx.textAlign="right";
-  ctx.fillStyle="#f2cf7a"; ctx.font=`700 ${h*0.024}px -apple-system,sans-serif`;
-  ctx.fillText(`🪙 $${moneyInPlay().toFixed(0)} in play`, w*0.97, h*0.025);
-  if(state.startedAt){
-    const mins = Math.floor((now-state.startedAt)/60000);
-    ctx.fillStyle="#a9b3ab"; ctx.font=`500 ${h*0.019}px -apple-system,sans-serif`;
-    ctx.fillText(`${mins}m elapsed`, w*0.97, h*0.065);
-  }
-
-  // special banner row (fixed slot so table position never shifts) — a shimmering
-  // gradient bar matching the controller's .specialBanner pill
-  if(isSpecialHandNow()){
-    const barW = Math.min(w*0.66, u*0.9), barH = h*0.075;
-    const barX = w/2-barW/2, barY = h*0.075;
-    const pulse = 0.5+0.5*Math.sin(now/500);
-    ctx.save();
-    ctx.shadowColor = `rgba(0,0,0,${0.35+pulse*0.15})`;
-    ctx.shadowBlur = h*0.02; ctx.shadowOffsetY = h*0.006;
-
-    const shift = ((now/2200) % 1) * barW;
-    const grad = ctx.createLinearGradient(barX-barW+shift, barY, barX+barW*2+shift, barY);
-    const stops = ["#5a2fae","#c0392b","#e0b13d","#5a2fae","#c0392b","#e0b13d"];
-    stops.forEach((c,i)=> grad.addColorStop(i/(stops.length-1), c));
-    roundRect(ctx, barX, barY, barW, barH, barH/2);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.textAlign="center"; ctx.textBaseline="middle";
-    ctx.shadowColor="rgba(0,0,0,.45)"; ctx.shadowBlur=h*0.006;
-    ctx.fillStyle="#fff";
-    ctx.font=`800 ${h*0.028}px -apple-system,sans-serif`;
-    ctx.fillText(`🎉 SPECIAL HAND — ${state.currentOrbitSpecial.variant.toUpperCase()} 🎉`, w/2, barY+barH/2+1);
-    ctx.restore();
-  }
-
-  // ---- layout arena (keeps seats + labels fully on-canvas) ----
-  const arenaTop = h*0.18, arenaBottom = h*0.89, arenaLeft = w*0.05, arenaRight = w*0.95;
-  const arenaW = arenaRight-arenaLeft, arenaH = arenaBottom-arenaTop;
-  const cx = arenaLeft+arenaW/2, cy = arenaTop+arenaH/2;
-  const rx = arenaW*0.30, ry = arenaH*0.25;
-  const seatRx = arenaW*0.435, seatRy = arenaH*0.30;
-  const seatR = u*0.034;
-
-  // wood rail (multi-layer for a rounded, lit-edge look)
-  ctx.save();
-  ctx.shadowColor="rgba(0,0,0,.7)"; ctx.shadowBlur=u*0.045; ctx.shadowOffsetY=u*0.02;
-  const railGrad = ctx.createRadialGradient(cx-rx*0.3,cy-ry*0.4,rx*0.3,cx,cy,rx*1.24);
-  railGrad.addColorStop(0,"#8a5c2e"); railGrad.addColorStop(0.55,"#6b4420"); railGrad.addColorStop(1,"#331d0d");
-  ctx.fillStyle = railGrad;
-  ctx.beginPath(); ctx.ellipse(cx,cy,rx*1.22,ry*1.30,0,0,Math.PI*2); ctx.fill();
-  ctx.restore();
-
-  // rail bevel highlight (simulates rounded wood catching light from upper-left)
-  ctx.save();
-  const bevelGrad = ctx.createLinearGradient(cx-rx*1.2,cy-ry*1.3,cx+rx*1.2,cy+ry*1.3);
-  bevelGrad.addColorStop(0,"rgba(255,214,150,0.55)");
-  bevelGrad.addColorStop(0.5,"rgba(255,214,150,0.05)");
-  bevelGrad.addColorStop(1,"rgba(0,0,0,0.45)");
-  ctx.lineWidth = u*0.013;
-  ctx.strokeStyle = bevelGrad;
-  ctx.beginPath(); ctx.ellipse(cx,cy,rx*1.10,ry*1.18,0,0,Math.PI*2); ctx.stroke();
-  ctx.restore();
-
-  // felt
-  const feltGrad = ctx.createRadialGradient(cx-rx*0.3,cy-ry*0.4,10,cx,cy,rx*1.05);
-  feltGrad.addColorStop(0,"#1c8058"); feltGrad.addColorStop(0.6,"#0f5c3c"); feltGrad.addColorStop(1,"#073021");
-  ctx.fillStyle=feltGrad;
-  ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.fill();
-
-  // felt fabric grain + directional sheen (clipped to felt)
-  ctx.save();
-  ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.clip();
-  ctx.globalAlpha = 0.05;
-  ctx.fillStyle = getFeltNoisePattern();
-  ctx.fillRect(cx-rx,cy-ry,rx*2,ry*2);
-  ctx.globalAlpha = 1;
-  const sheen = ctx.createRadialGradient(cx-rx*0.35,cy-ry*0.55,0,cx-rx*0.35,cy-ry*0.55,rx*0.95);
-  sheen.addColorStop(0,"rgba(255,255,255,0.12)");
-  sheen.addColorStop(1,"rgba(255,255,255,0)");
-  ctx.fillStyle = sheen;
-  ctx.fillRect(cx-rx,cy-ry,rx*2,ry*2);
-  ctx.restore();
-
-  // stitched leather bumper seam
-  ctx.save();
-  ctx.setLineDash([u*0.006, u*0.007]);
-  ctx.lineWidth = Math.max(2, u*0.0028);
-  ctx.strokeStyle = "rgba(224,177,61,0.6)";
-  ctx.beginPath(); ctx.ellipse(cx,cy,rx*1.045,ry*1.06,0,0,Math.PI*2); ctx.stroke();
-  ctx.restore();
-
-  // inner action line
-  ctx.lineWidth = Math.max(3, w*0.0035);
-  ctx.strokeStyle="#e0b13d55";
-  ctx.setLineDash([w*0.006, w*0.008]);
-  ctx.beginPath(); ctx.ellipse(cx,cy,rx*0.82,ry*0.78,0,0,Math.PI*2); ctx.stroke();
-  ctx.setLineDash([]);
-
-  // felt center emblem
-  ctx.textAlign="center"; ctx.textBaseline="middle";
-  ctx.fillStyle="#ffffff10"; ctx.font=`700 ${h*0.038}px -apple-system,sans-serif`;
-  ctx.fillText("♠ ♥ ♦ ♣", cx, cy-ry*0.18);
-  ctx.fillStyle="#f2cf7a1e"; ctx.font=`800 ${h*0.02}px -apple-system,sans-serif`;
-  ctx.fillText("POKER NIGHT", cx, cy+ry*0.14);
-
-  // decorative chip stack
-  drawChipStack(ctx, cx+rx*0.02, cy+ry*0.42, Math.min(w,h)*0.014);
-
-  const b = currentBlinds();
-  const act = activeIndices();
-  const n = act.length;
-
-  act.forEach((playerIdx,i)=>{
-    const angle = (Math.PI*2*i/Math.max(n,1)) - Math.PI/2;
-    const x = cx + seatRx*Math.cos(angle);
-    const y = cy + seatRy*Math.sin(angle);
-    const p = state.players[playerIdx];
-    const total = p.buyIns.reduce((a,c)=>a+c,0);
-
-    let role = null;
-    if(b){
-      if(playerIdx===b.dealer) role="D";
-      if(playerIdx===b.sb) role = role ? role+"/SB" : "SB";
-      if(playerIdx===b.bb) role = role ? role+"/BB" : "BB";
+  var list = sortedSessions();
+  if (!list.length && !state.newNight) h += '<div class="card empty">No nights logged yet. Tap New night to start one.</div>';
+  list.forEach(function(s){
+    var t = totals(s), best = null;
+    if (s.status === 'closed'){
+      for (var pid in s.entries){
+        var e = s.entries[pid], r = (e.cashOut || 0) - sum(e.buyIns);
+        if (!best || r > best.r) best = { id: pid, r: r };
+      }
     }
+    h += '<button class="night" data-a="open" data-sid="' + esc(s.id) + '"><div class="row"><div><div class="nm">' +
+      esc(s.title || dateLabel(s.date)) + '</div><div class="meta">' + (s.title ? esc(dateLabel(s.date)) + ' \u2022 ' : '') +
+      t.n + ' players, ' + money(t.inn) + ' in' + (best && best.r > 0 ? ', top: ' + esc(pname(best.id)) + ' ' + money(best.r, true) : '') +
+      '</div></div><span class="tag ' + s.status + '">' + (s.status === 'open' ? 'Open' : 'Finished') + '</span></div></button>';
+  });
+  return h;
+}
 
-    // dealer pulse ring
-    if(role && role.includes("D")){
-      const pulse = 0.5+0.5*Math.sin(now/450);
-      ctx.save();
-      ctx.beginPath(); ctx.arc(x,y,seatR+seatR*0.18+pulse*seatR*0.12,0,Math.PI*2);
-      ctx.strokeStyle = `rgba(224,177,61,${0.3+pulse*0.4})`;
-      ctx.lineWidth = seatR*0.09;
-      ctx.stroke();
-      ctx.restore();
-    }
+function sessionView(s){
+  var t = totals(s), open = s.status === 'open';
+  var h = '<button class="btn quiet back" data-a="back">\u2039 All nights</button>' +
+    '<div class="row"><div><h2 style="margin-top:6px">' + esc(s.title || dateLabel(s.date)) + '</h2>' +
+    (s.title ? '<div class="meta">' + esc(dateLabel(s.date)) + '</div>' : '') + '</div>' +
+    '<span class="tag ' + s.status + '">' + (open ? 'Open' : 'Finished') + '</span></div>';
 
-    // nameplate plaque (grounds the name/buy-in text, avatar overlaps its top edge)
-    const plaqueW = seatR*2.9;
-    const plaqueTop = y+seatR*0.5;
-    const plaqueBottom = y+seatR*1.5+u*0.026+u*0.014;
-    ctx.save();
-    ctx.globalAlpha = p.active ? 1 : 0.35;
-    ctx.fillStyle = "rgba(5,12,8,0.55)";
-    roundRect(ctx, x-plaqueW/2, plaqueTop, plaqueW, plaqueBottom-plaqueTop, (plaqueBottom-plaqueTop)*0.28);
-    ctx.fill();
-    ctx.lineWidth = Math.max(1, u*0.0015);
-    ctx.strokeStyle = "rgba(224,177,61,0.35)";
-    ctx.stroke();
-    ctx.restore();
+  var msg;
+  if (t.n === 0) msg = 'Add players to this night to start tracking buy-ins.';
+  else if (t.missing > 0) msg = t.missing + (t.missing === 1 ? ' player has' : ' players have') + ' not cashed out yet. Use $0 for anyone who lost it all.';
+  else if (t.diff !== 0) msg = 'Off by ' + money(Math.abs(t.diff)) + '. Buy-ins and cash-outs need to match before you can finish.';
+  else msg = 'The books balance.';
+  h += '<div class="felt"><div class="stats"><div><div class="k">The pot</div><div class="v" data-count="' + s.id + ':in" data-val="' + t.inn + '">' + money(t.inn) + '</div></div>' +
+    '<div><div class="k">Cashed out</div><div class="v" data-count="' + s.id + ':out" data-val="' + t.out + '">' + money(t.out) + '</div></div>' +
+    '<div><div class="k">Still out</div><div class="v" data-count="' + s.id + ':diff" data-val="' + t.diff + '">' + money(t.diff) + '</div></div></div><div class="msg">' + esc(msg) + '</div></div>';
 
-    const img = getLoadedImage(p.photo);
-    ctx.save();
-    ctx.globalAlpha = p.active ? 1 : 0.35;
-    ctx.shadowColor="rgba(0,0,0,.6)"; ctx.shadowBlur=seatR*0.35; ctx.shadowOffsetY=seatR*0.1;
-    ctx.beginPath(); ctx.arc(x,y,seatR,0,Math.PI*2); ctx.fillStyle="#0a1410"; ctx.fill();
-    ctx.restore();
-    ctx.save();
-    ctx.globalAlpha = p.active ? 1 : 0.35;
-    ctx.beginPath(); ctx.arc(x,y,seatR,0,Math.PI*2); ctx.closePath(); ctx.clip();
-    if(img){
-      drawImageCover(ctx, img, x-seatR, y-seatR, seatR*2, seatR*2);
+  var ids = Object.keys(s.entries).sort(function(a, b){ return pname(a).localeCompare(pname(b)); });
+  ids.forEach(function(pid){
+    var e = s.entries[pid], inn = sum(e.buyIns), name = esc(pname(pid)), P = esc(pid);
+    var net = e.cashOut === null ? null : e.cashOut - inn;
+    h += '<div class="card"><div class="row"><div class="nm">' + name + '</div><div class="meta">In <b class="num in-total" style="color:var(--ink)">' + money(inn) + '</b></div></div>';
+    if (open){
+      h += '<div class="buyins">';
+      if (!e.buyIns.length) h += '<span class="meta">No buy-ins yet</span>';
+      e.buyIns.forEach(function(b, bi){
+        var pop = state.pop && state.pop.sid === s.id && state.pop.pid === pid && bi === e.buyIns.length - 1;
+        h += '<span class="tag num' + (pop ? ' pop' : '') + '">' + money(b) + '</span>';
+      });
+      if (e.buyIns.length) h += '<button class="btn quiet small" data-a="undo" data-pid="' + P + '">Undo last</button>';
+      h += '</div><div class="chips" role="group" aria-label="Quick buy-ins for ' + name + '">';
+      QUICK.forEach(function(q){
+        h += '<button class="chip c' + q + '" data-a="quick" data-pid="' + P + '" data-amt="' + q + '" aria-label="Buy in $' + q + ' for ' + name + '">$' + q + '</button>';
+      });
+      h += '</div><div class="addrow"><input type="text" inputmode="decimal" id="c-' + P + '" placeholder="Other amount" autocomplete="off" data-enter="custom" data-pid="' + P + '" aria-label="Other buy-in amount for ' + name + '">' +
+        '<button class="btn" data-a="custom" data-pid="' + P + '">Add buy-in</button></div>';
+      h += '<div class="cash"><div><label class="f" for="co-' + P + '">Cashed out with</label>' +
+        '<input type="text" inputmode="decimal" id="co-' + P + '" placeholder="Not yet" autocomplete="off" value="' + (e.cashOut === null ? '' : esc(inputVal(e.cashOut))) + '" data-a="cashout" data-pid="' + P + '"></div>' +
+        '<div class="net num ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">' + (net === null ? '' : money(net, true)) + '</div></div>';
+      if (e.cashOut === null && t.missing === 1 && t.diff > 0)
+        h += '<button class="btn quiet small" data-a="fill" data-pid="' + P + '" data-amt="' + t.diff + '">Use remaining ' + money(t.diff) + '</button>';
+      if (!e.buyIns.length && e.cashOut === null)
+        h += '<div><button class="btn quiet small danger" data-a="leave" data-pid="' + P + '">Remove from this night</button></div>';
     } else {
-      ctx.fillStyle = p.color;
-      ctx.fillRect(x-seatR, y-seatR, seatR*2, seatR*2);
+      h += '<div class="row" style="margin-top:6px"><span class="meta">Cashed out ' + money(e.cashOut || 0) + '</span>' +
+        '<span class="big ' + (net > 0 ? 'pos' : net < 0 ? 'neg' : '') + '">' + money(net || 0, true) + '</span></div>';
     }
-    ctx.restore();
-
-    ctx.beginPath(); ctx.arc(x,y,seatR*0.94,0,Math.PI*2);
-    ctx.lineWidth = seatR*0.06; ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.stroke();
-    ctx.beginPath(); ctx.arc(x,y,seatR,0,Math.PI*2);
-    ctx.lineWidth = seatR*0.09; ctx.strokeStyle = "#f2cf7acc"; ctx.stroke();
-    ctx.globalAlpha = p.active ? 1 : 0.35;
-    if(!img){
-      ctx.fillStyle="#101410";
-      ctx.font=`800 ${seatR*0.62}px -apple-system,sans-serif`;
-      ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.fillText(initials(p.name), x, y);
-    }
-    ctx.globalAlpha = 1;
-
-    ctx.fillStyle="#f2f0e6";
-    ctx.font=`700 ${u*0.021}px -apple-system,sans-serif`;
-    ctx.textAlign="center"; ctx.textBaseline="alphabetic";
-    ctx.fillText(p.name, x, y+seatR*1.5);
-    ctx.fillStyle="#e0b13d";
-    ctx.font=`600 ${u*0.017}px -apple-system,sans-serif`;
-    ctx.fillText(`$${total.toFixed(0)} in`, x, y+seatR*1.5+u*0.026);
-
-    if(role){
-      const roleColor = role.includes("BB") ? "#c0392b" : (role.includes("SB") ? "#2e6fb0" : "#e8e8e8");
-      const badgeW = seatR*1.9, badgeH = u*0.026;
-      ctx.font=`800 ${u*0.018}px -apple-system,sans-serif`;
-      ctx.fillStyle = roleColor;
-      roundRect(ctx, x-badgeW/2, y-seatR-badgeH-seatR*0.28, badgeW, badgeH, badgeH/2);
-      ctx.fill();
-      ctx.fillStyle = roleColor === "#e8e8e8" ? "#111" : "#fff";
-      ctx.textAlign="center"; ctx.textBaseline="middle";
-      ctx.fillText(role, x, y-seatR-badgeH/2-seatR*0.28+1);
-    }
+    h += '</div>';
   });
+
+  if (open){
+    var avail = Object.keys(state.players).filter(function(id){ return !s.entries[id]; })
+      .map(function(id){ return state.players[id]; }).sort(function(a, b){ return a.name.localeCompare(b.name); });
+    h += '<div class="card"><label class="f" for="join" style="margin-top:0">Add a player to this night</label>';
+    if (avail.length){
+      h += '<div class="addrow"><select id="join">';
+      avail.forEach(function(p){ h += '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; });
+      h += '</select><button class="btn" data-a="join">Add</button></div>';
+    } else h += '<p class="meta" style="margin:0">Everyone in your group is already here. Add new people on the Balances tab.</p>';
+    h += '</div>';
+  }
+  var canClose = t.n >= 2 && t.inn > 0 && t.missing === 0 && t.diff === 0;
+  h += '<div class="foot">' + (open
+    ? '<button class="btn primary" data-a="close"' + (canClose ? '' : ' disabled') + '>Finish night</button>'
+    : '<button class="btn" data-a="reopen">Reopen night</button>') +
+    '<button class="btn danger" data-a="delnight">' + (state.confirm === 'del:' + s.id ? 'Tap again to delete' : 'Delete night') + '</button></div>';
+  return h;
 }
-function drawChipStack(ctx, cx, cy, r){
-  const colors = ["#c0392b","#2e6fb0","#e0b13d","#3fae6a"];
-  colors.forEach((c,i)=>{
-    const yy = cy - i*r*0.7;
-    ctx.beginPath(); ctx.ellipse(cx, yy, r*1.6, r*0.6, 0, 0, Math.PI*2);
-    ctx.fillStyle = c; ctx.fill();
-    ctx.lineWidth = r*0.15; ctx.strokeStyle="#00000055"; ctx.stroke();
+
+function statsView(){
+  var hist = history(), n = hist.sessions.length;
+  var h = '<h2>Stats</h2><p class="sub">Built from finished nights. Payments you mark as paid do not change these.</p>';
+  if (!n) return h + '<div class="card empty">No finished nights yet. Finish a night and the charts and stats show up here.</div>';
+
+  var ids = Object.keys(state.players).filter(function(id){ return hist.per[id].length; });
+  var S = {};
+  ids.forEach(function(id){ S[id] = statsOf(hist.per[id]); });
+  ids.sort(function(a, b){ return S[b].total - S[a].total || pname(a).localeCompare(pname(b)); });
+
+  h += '<div class="card"><h3>Running totals</h3><p class="meta" style="margin:2px 0 8px">Each point is the end of a finished night. Tap a name to show or hide its line.</p>' +
+    '<div class="chartwrap">' + chartSvg(hist) + '</div><div class="legend">';
+  ids.forEach(function(id){
+    var off = !!state.hidden[id];
+    h += '<button class="lg" data-a="toggle" data-pid="' + esc(id) + '" aria-pressed="' + (off ? 'false' : 'true') + '"><i style="background:' + colorFor(id) + '"></i>' +
+      esc(pname(id)) + ' <span class="num ' + (S[id].total > 0 ? 'pos' : S[id].total < 0 ? 'neg' : '') + '">' + money(S[id].total, true) + '</span></button>';
   });
+  h += '</div></div>';
+
+  ids.forEach(function(id){
+    var st = S[id], sk = st.streak, skText = '';
+    if (sk) skText = sk.type === 'even' ? 'Broke even last night' : (sk.type === 'win' ? 'Won' : 'Lost') + (sk.n === 1 ? ' the last night' : ' the last ' + sk.n + ' nights');
+    var cls = st.total > 0 ? 'pos' : st.total < 0 ? 'neg' : '';
+    h += '<div class="card"><div class="row"><div><div class="nm">' + esc(pname(id)) + '</div><div class="meta">' + esc(skText) + '</div></div>' +
+      '<div class="figure"><div class="big ' + cls + '">' + (st.total === 0 ? '$0' : money(st.total, true)) + '</div><div class="meta">all time</div></div></div>' +
+      '<div class="tiles">' +
+      tile('Nights', String(st.n)) + tile('Average', money(st.avg, true)) + tile('Win rate', st.winRate + '%') +
+      tile('Best night', money(st.best, true)) + tile('Worst night', money(st.worst, true)) + tile('Rebuys', String(st.rebuys)) + '</div>';
+    h += '</div>';
+  });
+  return h;
 }
-function initials(name){
-  return name.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();
-}
-function roundRect(ctx,x,y,w,h,r){
-  ctx.beginPath();
-  ctx.moveTo(x+r,y);
-  ctx.arcTo(x+w,y,x+w,y+h,r);
-  ctx.arcTo(x+w,y+h,x,y+h,r);
-  ctx.arcTo(x,y+h,x,y,r);
-  ctx.arcTo(x,y,x+w,y,r);
-  ctx.closePath();
-}
+function tile(k, v){ return '<div class="tile"><div class="k">' + k + '</div><div class="v">' + esc(v) + '</div></div>'; }
 
-const previewCanvas = document.getElementById("previewCanvas");
-const tvOnlyCanvas = document.getElementById("tvOnlyCanvas");
-
-function sizeCanvasToCSS(canvas){
-  const rect = canvas.getBoundingClientRect();
-  const dpr = window.devicePixelRatio || 1;
-  const w = Math.max(1, Math.round(rect.width*dpr));
-  const h = Math.max(1, Math.round(rect.height*dpr));
-  if(canvas.width!==w || canvas.height!==h){ canvas.width=w; canvas.height=h; }
-}
-
-function drawAllCanvases(){
-  if(state.phase !== "playing") return;
-  if(previewCanvas.offsetParent){ sizeCanvasToCSS(previewCanvas); drawScene(previewCanvas); }
-  if(tvOnlyCanvas.offsetParent){ sizeCanvasToCSS(tvOnlyCanvas); drawScene(tvOnlyCanvas); }
-}
-
-/* ---------------------------------------------------------------
-   VIEW MODE (controller / combined / tv) per device
---------------------------------------------------------------- */
-function applyViewMode(){
-  if(state.phase !== "playing"){
-    document.getElementById("tvOnlyScreen").classList.remove("active");
-    return;
-  }
-  const effective = viewMode;
-
-  const tableCard = document.getElementById("tablePreviewCard");
-  const tvOnly = document.getElementById("tvOnlyScreen");
-
-  if(effective === "tv"){
-    tvOnly.classList.add("active");
-    tableCard.style.display = "none";
-    requestAnimationFrame(()=>drawAllCanvases());
-    requestWakeLock();
-    return;
-  }
-  tvOnly.classList.remove("active");
-  releaseWakeLock();
-
-  if(effective === "controller"){
-    tableCard.style.display = "none";
-  } else { // combined
-    tableCard.style.display = "";
-    requestAnimationFrame(()=>drawAllCanvases());
-  }
-}
-
-/* ---------------------------------------------------------------
-   SOUND (tiny chime, no external assets)
---------------------------------------------------------------- */
-let audioCtx = null;
-function playChime(){
-  try{
-    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-    const notes = [523.25, 659.25, 783.99];
-    notes.forEach((freq,i)=>{
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.type = "sine"; o.frequency.value = freq;
-      o.connect(g); g.connect(audioCtx.destination);
-      const t = audioCtx.currentTime + i*0.12;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.18, t+0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t+0.5);
-      o.start(t); o.stop(t+0.55);
+function ppl(id){ return '<b>' + esc(pname(id)) + '</b>'; }
+function settleView(){
+  var net = computeNet(), plan = settle(net);
+  var hasClosed = Object.keys(state.sessions).some(function(k){ return state.sessions[k].status === 'closed'; });
+  var h = '<h2>Settle up</h2><p class="sub">The fewest payments that square everyone. Open nights are not counted until you finish them.</p>';
+  if (plan.length){
+    plan.forEach(function(p){
+      h += '<div class="card pay"><div class="who">' + ppl(p.from) + ' pays ' + ppl(p.to) +
+        '<div class="big num" style="margin-top:6px">' + money(p.amount) + '</div></div>' +
+        '<button class="btn primary" data-a="paid" data-from="' + esc(p.from) + '" data-to="' + esc(p.to) + '" data-amt="' + p.amount + '">Mark paid</button></div>';
     });
-  }catch(e){}
-}
+  } else h += '<div class="card empty">' + (hasClosed ? 'Everyone is settled up.' : 'Nothing to settle yet. Finish a night and the payments show up here.') + '</div>';
 
-/* ---------------------------------------------------------------
-   SCREEN NAV / INIT
---------------------------------------------------------------- */
-function showScreen(name){
-  const target = document.getElementById("screen-"+name);
-  if(target.classList.contains("active")) return; // already showing — don't replay the entrance animation
-  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
-  target.classList.add("active");
-}
-
-window.addEventListener("resize", ()=>{ drawAllCanvases(); if(settingsModal.classList.contains("active")) setActiveSeg(viewMode); });
-setInterval(()=>{ if(state.phase==="playing") drawAllCanvases(); }, 200);
-
-document.getElementById("exitTvBtn").addEventListener("click", ()=>{
-  viewMode = "combined";
-  localStorage.setItem("pokerTableMonitor.viewMode", viewMode);
-  setActiveSeg(viewMode);
-  applyViewMode();
-});
-
-document.getElementById("welcomeContinueBtn").addEventListener("click", ()=>{
-  localStorage.setItem("pokerTableMonitor.seenIntro", "1");
-  showScreen("setup");
-});
-document.getElementById("helpBtn").addEventListener("click", ()=> showScreen("welcome"));
-
-function init(){
-  renderSetupPlayers();
-  renderVariantList();
-  document.getElementById("setSpecialEnabled").checked = state.specialEnabled;
-  initCloudProfiles();
-  initCloudGameSync();
-
-  if(state.phase === "playing"){
-    showScreen("game");
-    renderGame();
-    requestAnimationFrame(()=>drawAllCanvases());
-  } else if(!localStorage.getItem("pokerTableMonitor.seenIntro")){
-    showScreen("welcome");
-  } else {
-    showScreen("setup");
+  var pays = Object.keys(state.payments).map(function(k){ return state.payments[k]; }).sort(function(a, b){ return b.at - a.at; });
+  if (pays.length){
+    h += '<h2 style="font-size:20px;margin-top:22px">Payments made</h2>';
+    pays.forEach(function(p){
+      h += '<div class="card pay"><div class="who">' + ppl(p.from) + ' paid ' + ppl(p.to) + ' ' + money(p.amount) +
+        '<div class="meta">' + esc(new Date(p.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })) + '</div></div>' +
+        '<button class="btn quiet small" data-a="unpay" data-id="' + esc(p.id) + '">Undo</button></div>';
+    });
   }
+  return h;
 }
-init();
 
+/* ---------- motion helpers ---------- */
+var shown = {};
+function animateCounts(){
+  if (reduce) { document.querySelectorAll('[data-count]').forEach(function(el){ shown[el.dataset.count] = parseInt(el.dataset.val, 10); }); return; }
+  document.querySelectorAll('[data-count]').forEach(function(el){
+    var key = el.dataset.count, to = parseInt(el.dataset.val, 10), from = shown[key];
+    shown[key] = to;
+    if (from === undefined || from === to) return;
+    var t0 = performance.now(), dur = 550;
+    el.textContent = money(from);
+    requestAnimationFrame(function step(now){
+      var k = Math.min(1, ((now || performance.now()) - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      if (!el.isConnected) return;
+      el.textContent = money(Math.round(from + (to - from) * e));
+      if (k < 1) requestAnimationFrame(step); else el.textContent = money(to);
+    });
+  });
+}
+function flyChip(btn){
+  if (reduce || !btn.animate) return;
+  var card = btn.closest('.card'), target = card && card.querySelector('.in-total'); if (!target) return;
+  var a = btn.getBoundingClientRect(), b = target.getBoundingClientRect();
+  var c = btn.cloneNode(true);
+  c.removeAttribute('data-a'); c.removeAttribute('data-pid'); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1;
+  c.classList.add('fly'); c.style.left = a.left + 'px'; c.style.top = a.top + 'px';
+  document.body.appendChild(c);
+  var dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  var an = c.animate([
+    { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1 },
+    { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.35) rotate(220deg)', opacity: .15 }
+  ], { duration: 480, easing: 'cubic-bezier(.45,0,.7,.35)' });
+  an.onfinish = function(){ c.remove(); };
+}
+
+/* ---------- render (deferred while typing or pressing) ---------- */
+var pointerDown = false, dirty = false;
+function editing(){ var a = document.activeElement; return !!(a && $app.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox'); }
+function render(){ if (pointerDown || editing()){ dirty = true; return; } dirty = false; draw(); }
+function flush(){ if (dirty) render(); }
+
+function draw(){
+  var tabs = [['balances', 'Balances'], ['nights', 'Nights'], ['stats', 'Stats'], ['settle', 'Settle up']];
+  $nav.innerHTML = tabs.map(function(t){
+    return '<button data-a="tab" data-tab="' + t[0] + '"' + (state.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>';
+  }).join('');
+  $pill.innerHTML = state.mode === 'shared' ? '<span class="dot"></span>Shared' : state.mode === 'local' ? '<span class="dot off"></span>This device only' : '<span class="dot off"></span>Connecting';
+
+  var h = '';
+  if (cloudError) h += '<div class="banner">Could not reach the shared ledger, so changes may not be saved for everyone. Check your connection and reload.</div>';
+  else if (state.mode === 'local') h += '<div class="banner">Could not load the shared ledger, so nights are saved only on this device for now.</div>';
+  var ready = COLS.every(function(c){ return state.loaded[c]; });
+  if (state.mode === 'loading' || !ready) h += '<div class="empty">Opening the ledger\u2026</div>';
+  else if (state.tab === 'balances') h += balancesView();
+  else if (state.tab === 'nights'){
+    var s = state.sessionId && state.sessions[state.sessionId];
+    if (state.sessionId && !s) state.sessionId = null;
+    h += s ? sessionView(s) : nightsView();
+  } else if (state.tab === 'stats') h += statsView();
+  else h += settleView();
+  $app.innerHTML = h;
+  state.pop = null; if (ready && state.tab === 'balances') state.animBars = false;
+  animateCounts();
+}
+
+/* ---------- actions ---------- */
+function write(sid, patch){ return run('sessions/' + sid, function(){ return store.update('sessions', sid, patch); }); }
+function entryOf(sid, pid){ var s = state.sessions[sid]; return s && s.entries[pid] ? s.entries[pid] : null; }
+
+function addBuyIn(sid, pid, cents){
+  var e = entryOf(sid, pid); if (!e || cents <= 0) return;
+  e.buyIns.push(cents); state.pop = { sid: sid, pid: pid }; render();
+  var patch = { entries: {} }; patch.entries[pid] = { buyIns: e.buyIns.slice() };
+  write(sid, patch);
+}
+function setCashOut(sid, pid, cents){
+  var e = entryOf(sid, pid); if (!e) return;
+  e.cashOut = cents; render();
+  var patch = { entries: {} }; patch.entries[pid] = { cashOut: cents };
+  write(sid, patch);
+}
+
+var actions = {
+  tab: function(t){ state.animBars = t.dataset.tab === 'balances'; state.tab = t.dataset.tab; state.sessionId = null; state.newNight = null; render(); },
+  open: function(t){ state.sessionId = t.dataset.sid; state.confirm = null; render(); },
+  back: function(){ state.sessionId = null; state.confirm = null; render(); },
+  newnight: function(){ state.newNight = { date: todayStr(), title: '', picked: {} }; render(); },
+  cancelnight: function(){ state.newNight = null; render(); },
+  createnight: function(){
+    var nn = state.newNight; if (!nn) return;
+    var ids = Object.keys(nn.picked).filter(function(k){ return nn.picked[k] && state.players[k]; });
+    if (ids.length < 2){ toast('Pick at least two players.'); return; }
+    var entries = {}; ids.forEach(function(k){ entries[k] = { buyIns: [], cashOut: null }; });
+    var id = store.newId('sessions');
+    var doc = { date: nn.date || todayStr(), title: str(nn.title, 60), status: 'open', entries: entries, createdAt: Date.now() };
+    var m = {}; m[id] = doc;
+    state.sessions[id] = cleanSessions(m)[id];
+    state.sessionId = id; state.newNight = null; render();
+    run('sessions/' + id, function(){ return store.set('sessions', id, doc); });
+  },
+  addplayer: function(){
+    var el = document.getElementById('newplayer'), name = str(el.value, 30);
+    if (!name){ toast('Type a name first.'); return; }
+    if (Object.keys(state.players).some(function(k){ return state.players[k].name.toLowerCase() === name.toLowerCase(); })){ toast(name + ' is already in the group.'); return; }
+    var id = store.newId('players');
+    state.players[id] = { id: id, name: name, createdAt: Date.now() };
+    dirty = false; draw();               // show the new player right away, even mid-tap
+    run('players/' + id, function(){ return store.set('players', id, { name: name, createdAt: Date.now() }); });
+    var again = document.getElementById('newplayer'); if (again) again.focus();
+  },
+  rmplayer: function(t){
+    var id = t.dataset.pid; delete state.players[id]; render();
+    run('players/' + id, function(){ return store.del('players', id); });
+  },
+  quick: function(t){ flyChip(t); addBuyIn(state.sessionId, t.dataset.pid, parseInt(t.dataset.amt, 10) * 100); },
+  custom: function(t){
+    var pid = t.dataset.pid, el = document.getElementById('c-' + pid), r = parseMoney(el.value);
+    if (r.empty) return;
+    if (r.bad || !(r.cents > 0)){ toast('Enter an amount like 25 or 12.50.'); return; }
+    el.value = ''; addBuyIn(state.sessionId, pid, r.cents);
+  },
+  undo: function(t){
+    var sid = state.sessionId, pid = t.dataset.pid, e = entryOf(sid, pid); if (!e || !e.buyIns.length) return;
+    e.buyIns.pop(); render();
+    var patch = { entries: {} }; patch.entries[pid] = { buyIns: e.buyIns.slice() };
+    write(sid, patch);
+  },
+  fill: function(t){ setCashOut(state.sessionId, t.dataset.pid, parseInt(t.dataset.amt, 10)); },
+  join: function(){
+    var sel = document.getElementById('join'), sid = state.sessionId; if (!sel || !sel.value) return;
+    var pid = sel.value, s = state.sessions[sid]; if (!s) return;
+    s.entries[pid] = { buyIns: [], cashOut: null }; render();
+    var patch = { entries: {} }; patch.entries[pid] = { buyIns: [], cashOut: null };
+    write(sid, patch);
+  },
+  leave: function(t){
+    var sid = state.sessionId, s = state.sessions[sid], pid = t.dataset.pid; if (!s) return;
+    delete s.entries[pid]; render();
+    var doc = { date: s.date, title: s.title, status: s.status, createdAt: s.createdAt, entries: clone(s.entries) };
+    run('sessions/' + sid, function(){ return store.set('sessions', sid, doc); });
+  },
+  close: function(){
+    var sid = state.sessionId, s = state.sessions[sid], t = s && totals(s);
+    if (!s || !(t.n >= 2 && t.inn > 0 && t.missing === 0 && t.diff === 0)){ toast('Every player needs a cash-out and the totals must match.'); return; }
+    s.status = 'closed'; render(); write(sid, { status: 'closed' });
+    toast('Night finished. Check Settle up for who pays who.');
+  },
+  reopen: function(){ var sid = state.sessionId; if (!state.sessions[sid]) return; state.sessions[sid].status = 'open'; render(); write(sid, { status: 'open' }); },
+  delnight: function(){
+    var sid = state.sessionId;
+    if (state.confirm !== 'del:' + sid){
+      state.confirm = 'del:' + sid; render();
+      setTimeout(function(){ if (state.confirm === 'del:' + sid){ state.confirm = null; render(); } }, 4000);
+      return;
+    }
+    state.confirm = null; delete state.sessions[sid]; state.sessionId = null; render();
+    run('sessions/' + sid, function(){ return store.del('sessions', sid); });
+  },
+  paid: function(t){
+    var id = store.newId('payments'), doc = { from: t.dataset.from, to: t.dataset.to, amount: parseInt(t.dataset.amt, 10), at: Date.now() };
+    state.payments[id] = Object.assign({ id: id }, doc); render();
+    run('payments/' + id, function(){ return store.set('payments', id, doc); });
+  },
+  unpay: function(t){
+    var id = t.dataset.id; delete state.payments[id]; render();
+    run('payments/' + id, function(){ return store.del('payments', id); });
+  },
+  toggle: function(t){ var id = t.dataset.pid; state.hidden[id] = !state.hidden[id]; render(); },
+  exportdata: function(){ exportData(); }
+};
+
+/* ---------- events ---------- */
+document.addEventListener('pointerdown', function(){ pointerDown = true; }, true);
+function released(){ setTimeout(function(){ pointerDown = false; flush(); }, 60); }
+document.addEventListener('pointerup', released, true);
+document.addEventListener('pointercancel', released, true);
+document.addEventListener('focusout', function(){ setTimeout(flush, 80); }, true);
+
+document.addEventListener('click', function(e){
+  var t = e.target.closest('[data-a]');
+  if (!t || t.tagName === 'INPUT' || t.tagName === 'SELECT') return;
+  var fn = actions[t.dataset.a]; if (fn) fn(t);
+});
+document.addEventListener('keydown', function(e){
+  if (e.key !== 'Enter') return;
+  var t = e.target.closest && e.target.closest('[data-enter]'); if (!t) return;
+  e.preventDefault();
+  var fn = actions[t.dataset.enter]; if (!fn) return;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // so the page can redraw
+  fn(t);
+});
+document.addEventListener('change', function(e){
+  var t = e.target, a = t.dataset && t.dataset.a;
+  if (t.id === 'importfile' && t.files && t.files[0]){
+    var f = t.files[0]; t.value = '';
+    f.text().then(importData);
+    return;
+  }
+  if (a === 'pick' && state.newNight){ state.newNight.picked[t.dataset.pid] = t.checked; }
+  else if (a === 'cashout'){
+    var r = parseMoney(t.value), sid = state.sessionId;
+    if (r.bad){ toast('Enter an amount like 25 or 12.50.'); var en = entryOf(sid, t.dataset.pid); t.value = en && en.cashOut !== null ? inputVal(en.cashOut) : ''; return; }
+    setCashOut(sid, t.dataset.pid, r.empty ? null : r.cents);
+  }
+});
+document.addEventListener('input', function(e){
+  var t = e.target, a = t.dataset && t.dataset.a;
+  if (a === 'nn-date' && state.newNight) state.newNight.date = t.value;
+  if (a === 'nn-title' && state.newNight) state.newNight.title = t.value;
+});
+
+/* ---------- start ---------- */
+function start(st){
+  store = st;
+  state.mode = store.mode; state.animBars = true;
+  var cleaners = { players: cleanPlayers, sessions: cleanSessions, payments: cleanPayments };
+  COLS.forEach(function(c){
+    store.subscribe(c, function(m){ cloudError = false; state[c] = cleaners[c](m); state.loaded[c] = true; render(); });
+  });
+  setTimeout(function(){ COLS.forEach(function(c){ state.loaded[c] = true; }); render(); }, 5000);
+  draw();
+}
+draw();
+(async function(){
+  var st = null;
+  try {
+    var r = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-firestore.js')]);
+    var app = r[0].initializeApp(FIREBASE_CONFIG, 'ledger');
+    st = firestoreStore(r[1], r[1].getFirestore(app), function(){
+      cloudError = true; render();
+    });
+  } catch (e) {}
+  start(st || localStore());
+})();
 })();
 </script>
 </body>

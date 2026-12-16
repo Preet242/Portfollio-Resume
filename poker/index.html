@@ -169,6 +169,18 @@ label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var
 .hist .nightlink{background:none;border:0;padding:0;font:inherit;color:var(--ink);font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px}
 .hist .sm{display:block;font-size:12px;color:var(--muted);font-weight:400}
 
+/* avatars */
+.av{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  border:2px solid var(--gold);box-shadow:0 2px 6px rgba(0,0,0,.5);background:#0f0c09}
+.av.ini{background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 70%);color:#14100c;font:800 19px var(--display);letter-spacing:.02em}
+.av.big{width:84px;height:84px;font-size:34px;border-width:3px}
+.avwrap{position:relative;flex:none;width:46px;height:46px}
+.avwrap .rank{position:absolute;right:-6px;bottom:-6px;width:24px;height:24px;font-size:13px;border-width:2px}
+.avwrap .rank:not(.r1):not(.r2):not(.r3){background:#14100c}
+.avwrap .rank.r1,.avwrap .rank.r2,.avwrap .rank.r3{border-width:2px}
+.phead{display:flex;align-items:center;gap:16px;margin:8px 0 8px}
+.photo-btns{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 0 -10px}
+
 /* whole card opens the player */
 .tap{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .08s ease}
 .tap:hover{filter:brightness(1.12)}
@@ -376,7 +388,11 @@ function run(key, fn){
 /* ---------- cleaning data from the store ---------- */
 function cleanPlayers(m){
   var out = {};
-  for (var id in m){ var d = m[id]; out[id] = { id: id, name: str(d.name, 30) || 'Player', createdAt: num(d.createdAt) }; }
+  for (var id in m){
+    var d = m[id];
+    out[id] = { id: id, name: str(d.name, 30) || 'Player', createdAt: num(d.createdAt) };
+    if (typeof d.photo === 'string' && d.photo.length < 150000 && /^data:image\/(jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(d.photo)) out[id].photo = d.photo;
+  }
   return out;
 }
 function cleanSessions(m){
@@ -450,6 +466,31 @@ function settle(net){
     if (cr[j][1] === 0) j++;
   }
   return out;
+}
+function initials(name){ var w = String(name).trim().split(/\s+/); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
+function avatar(pid, cls){
+  var p = state.players[pid], name = p ? p.name : '?';
+  if (p && p.photo) return '<img class="av ' + (cls || '') + '" src="' + p.photo + '" alt="">';
+  return '<span class="av ini ' + (cls || '') + '" style="--c:' + colorFor(pid) + '" aria-hidden="true">' + esc(initials(name)) + '</span>';
+}
+// shrink a picked photo to a 192px square JPEG (about 10-15 KB) so it fits in the player's record
+function shrinkPhoto(file){
+  return new Promise(function(res, rej){
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function(){
+      var S = 192, c = document.createElement('canvas'); c.width = S; c.height = S;
+      var side = Math.min(img.naturalWidth, img.naturalHeight);
+      var sx = (img.naturalWidth - side) / 2, sy = (img.naturalHeight - side) / 2;
+      var g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+      g.drawImage(img, sx, sy, side, side, 0, 0, S, S);
+      URL.revokeObjectURL(url);
+      var q = 0.82, out = c.toDataURL('image/jpeg', q);
+      while (out.length > 60000 && q > 0.4){ q -= 0.1; out = c.toDataURL('image/jpeg', q); }
+      res(out);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('bad image')); };
+    img.src = url;
+  });
 }
 function pname(id){ return state.players[id] ? state.players[id].name : 'Former player'; }
 function sortedSessions(){
@@ -678,7 +719,7 @@ function balancesView(){
     var label = n > 0 ? 'is owed' : n < 0 ? 'owes' : 'all even';
     var pct = maxAbs ? Math.round(Math.abs(n) / maxAbs * 100) : 0;
     h += '<div class="card lb tap' + (leader ? ' top1' : '') + '" data-a="player" data-pid="' + esc(p.id) + '">' +
-      '<div class="rank' + (played && i < 3 ? ' r' + (i + 1) : '') + '" aria-label="' + (played ? 'Rank ' + (i + 1) : 'Not ranked yet') + '">' + (played ? (i + 1) : '\u2013') + '</div>' +
+      '<div class="avwrap">' + avatar(p.id) + '<div class="rank' + (played && i < 3 ? ' r' + (i + 1) : '') + '" aria-label="' + (played ? 'Rank ' + (i + 1) : 'Not ranked yet') + '">' + (played ? (i + 1) : '\u2013') + '</div></div>' +
       '<div class="lb-main"><div class="nm"><button class="namebtn" data-a="player" data-pid="' + esc(p.id) + '" aria-label="See ' + esc(p.name) + '\'s nights">' + esc(p.name) + '</button>' + (leader ? CROWN : '') + '</div><div class="meta">' +
       played + ' finished ' + (played === 1 ? 'night' : 'nights') + '</div>' +
       '<div class="bar' + (state.animBars ? ' grow' : '') + '" aria-hidden="true"><i class="' + cls + '" style="width:' + pct + '%"></i></div></div>' +
@@ -872,7 +913,11 @@ function playerView(pid){
   if (!p) return h + '<div class="card empty">That player is no longer in the group.</div>';
   var hist = history(), list = hist.per[pid] || [], st = statsOf(list), net = computeNet()[pid] || 0;
   var cls = function(c){ return c > 0 ? 'pos' : c < 0 ? 'neg' : ''; };
-  h += '<h2 style="margin-top:6px">' + esc(p.name) + '</h2><p class="sub">Every night ' + esc(p.name) + ' played, oldest first.</p>';
+  h += '<div class="phead">' + avatar(pid, 'big') + '<div><h2 style="margin:0">' + esc(p.name) + '</h2>' +
+    '<div class="photo-btns"><label class="btn quiet small filebtn">' + (p.photo ? 'Change photo' : 'Add photo') +
+    '<input type="file" accept="image/*" id="photofile" data-pid="' + esc(pid) + '" aria-label="' + (p.photo ? 'Change' : 'Add') + ' photo for ' + esc(p.name) + '"></label>' +
+    (p.photo ? '<button class="btn quiet small" data-a="rmphoto" data-pid="' + esc(pid) + '">Remove photo</button>' : '') + '</div></div></div>' +
+    '<p class="sub">Every night ' + esc(p.name) + ' played, oldest first.</p>';
   h += '<div class="card"><div class="row"><div><div class="meta">All-time result</div><div class="big ' + cls(st.total) + '">' + (st.total === 0 ? '$0' : money(st.total, true)) + '</div></div>' +
     '<div class="figure"><div class="meta">Balance now</div><div class="big ' + cls(net) + '">' + (net === 0 ? '$0' : money(Math.abs(net))) + '</div><div class="meta">' + (net > 0 ? 'is owed' : net < 0 ? 'owes' : 'all even') + '</div></div></div>' +
     '<div class="tiles">' + tile('Nights', String(st.n)) + tile('Average', money(st.avg, true)) + tile('Win rate', st.winRate + '%') +
@@ -1189,6 +1234,11 @@ var actions = {
     var id = t.dataset.id; delete state.payments[id]; render();
     run('payments/' + id, function(){ return store.del('payments', id); });
   },
+  rmphoto: function(t){
+    var pid = t.dataset.pid, p = state.players[pid]; if (!p) return;
+    delete p.photo; render();
+    run('players/' + pid, function(){ return store.update('players', pid, { photo: null }); });
+  },
   sharenight: function(){ shareNight(state.sessionId); },
   toggle: function(t){ var id = t.dataset.pid; state.hidden[id] = !state.hidden[id]; render(); },
   exportdata: function(){ exportData(); }
@@ -1229,6 +1279,16 @@ document.addEventListener('submit', function(e){
 });
 document.addEventListener('change', function(e){
   var t = e.target, a = t.dataset && t.dataset.a;
+  if (t.id === 'photofile' && t.files && t.files[0]){
+    var pf = t.files[0], ppid = t.dataset.pid; t.value = '';
+    if (!/^image\//.test(pf.type || 'image/')){ toast('Pick a photo file.'); return; }
+    shrinkPhoto(pf).then(function(url){
+      var pl = state.players[ppid]; if (!pl) return;
+      pl.photo = url; render(); toast('Photo saved.');
+      run('players/' + ppid, function(){ return store.update('players', ppid, { photo: url }); });
+    }, function(){ toast('Could not read that photo. Try a JPEG or PNG.'); });
+    return;
+  }
   if (t.id === 'importfile' && t.files && t.files[0]){
     var f = t.files[0]; t.value = '';
     f.text().then(importData);

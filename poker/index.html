@@ -685,6 +685,21 @@ function niceStep(raw){
   return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p * 100;
 }
 // one player's running total, one point per night they played
+// x-axis labels: short dates for a few evenly spaced nights (points stay one per night, in order)
+function dateTicks(dates, X, y){
+  var n = dates.length; if (!n) return '';
+  var years = {}; dates.forEach(function(d){ years[String(d).slice(0, 4)] = 1; });
+  var multi = Object.keys(years).length > 1, K = Math.min(n, multi ? 4 : 5), seen = {}, out = '';
+  for (var k = 0; k < K; k++){
+    var i = K === 1 ? n : Math.round(1 + k * (n - 1) / (K - 1));
+    if (seen[i]) continue; seen[i] = 1;
+    var p = String(dates[i - 1]).split('-'), dt = new Date(+p[0], +p[1] - 1, +p[2]);
+    var lab = isNaN(dt) ? '' : dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + (multi ? ' \u2019' + p[0].slice(2) : '');
+    var anchor = i === 1 && n > 1 ? 'start' : i === n && n > 1 ? 'end' : 'middle';
+    out += '<text x="' + X(i).toFixed(1) + '" y="' + y + '" text-anchor="' + anchor + '" font-size="11" fill="#b9aa8c">' + esc(lab) + '</text>';
+  }
+  return out;
+}
 function playerChartSvg(list, name){
   var n = list.length; if (!n) return '';
   var W = 360, H = 210, L = 50, R = 14, T = 14, B = 28;
@@ -701,10 +716,7 @@ function playerChartSvg(list, name){
     s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="' + (zero ? '#857760' : '#3a2f24') + '" stroke-width="' + (zero ? 1.4 : 1) + '"' + (zero ? '' : ' stroke-dasharray="3 3"') + '/>' +
       '<text x="' + (L - 6) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="11" fill="#b9aa8c">' + money(t) + '</text>';
   }
-  var every = n > 8 ? Math.ceil(n / 6) : 1;
-  for (var i = 1; i <= n; i++){
-    if (i % every === 0 || i === n) s += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" fill="#b9aa8c">' + i + '</text>';
-  }
+  s += dateTicks(list.map(function(x){ return x.date; }), X, H - 8);
   // shade above / below zero so up and down read at a glance
   var z = Y(0).toFixed(1), pts = cum.map(function(v, k){ return X(k).toFixed(1) + ',' + Y(v).toFixed(1); });
   s += '<defs><clipPath id="pc-up"><rect x="0" y="0" width="' + W + '" height="' + z + '"/></clipPath><clipPath id="pc-dn"><rect x="0" y="' + z + '" width="' + W + '" height="' + (H - z) + '"/></clipPath></defs>';
@@ -733,11 +745,7 @@ function chartSvg(hist){
     s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="' + (zero ? '#857760' : '#3a2f24') + '" stroke-width="' + (zero ? 1.4 : 1) + '"' + (zero ? '' : ' stroke-dasharray="3 3"') + '/>' +
       '<text x="' + (L - 6) + '" y="' + (+y + 4) + '" text-anchor="end" font-size="11" fill="#b9aa8c">' + money(t) + '</text>';
   }
-  var every = n > 8 ? Math.ceil(n / 6) : 1;
-  for (var i = 1; i <= n; i++){
-    if (i % every === 0 || i === n) s += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#b9aa8c">' + i + '</text>';
-  }
-  s += '<text x="' + L + '" y="' + (H - 10) + '" text-anchor="middle" font-size="11" fill="#b9aa8c">0</text>';
+  s += dateTicks(hist.sessions.map(function(x){ return x.date; }), X, H - 10);
   ids.forEach(function(id){
     var pts = hist.cum[id].map(function(v, k){ return X(k).toFixed(1) + ',' + Y(v).toFixed(1); }).join(' ');
     var c = colorFor(id), last = hist.cum[id][n];

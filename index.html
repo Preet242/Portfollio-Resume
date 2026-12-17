@@ -24,7 +24,7 @@
   </script>
 
   <title>Preet Patel | Data Science &amp; AI | University of Georgia</title>
-  <meta name="description" content="Preet Patel is a Data Science student at the University of Georgia in Athens, GA. Former Data Analyst Intern at BMW Manufacturing who builds AI agents, forecasts, and data apps." />
+  <meta name="description" content="Preet Patel is a Data Science student at the University of Georgia in Athens, GA. Incoming Data Engineering Intern at Wells Fargo and former Data Analyst Intern at BMW Manufacturing who builds AI agents, forecasts, and data apps." />
   <meta name="author" content="Preet Patel" />
   <link rel="canonical" href="https://preetp.com/" />
 
@@ -46,7 +46,7 @@
   <meta property="og:type" content="profile" />
   <meta property="og:site_name" content="Preet Patel" />
   <meta property="og:title" content="Preet Patel | Data Science &amp; AI | University of Georgia" />
-  <meta property="og:description" content="Data science student at UGA. I build AI agents, data apps, and pricing models. Former Data Analyst Intern at BMW Manufacturing." />
+  <meta property="og:description" content="Data science student at UGA. I build AI agents, data apps, and pricing models. Incoming Data Engineering Intern at Wells Fargo, former Data Analyst Intern at BMW Manufacturing." />
   <meta property="og:url" content="https://preetp.com/" />
   <meta property="og:image" content="https://preetp.com/og.png" />
   <meta property="og:image:width" content="1200" />
@@ -86,17 +86,19 @@
         "email": "mailto:preet@preetp.com",
         "telephone": "+1-470-469-4288",
         "jobTitle": "Data Science Student",
-        "description": "Data science student at the University of Georgia who builds AI agents, data applications, and pricing models. Former Data Analyst Intern at BMW Manufacturing.",
+        "description": "Data science student at the University of Georgia who builds AI agents, data applications, and pricing models. Incoming Data Engineering Intern at Wells Fargo and former Data Analyst Intern at BMW Manufacturing.",
         "alumniOf": [
           { "@type": "CollegeOrUniversity", "name": "University of Georgia", "sameAs": "https://www.uga.edu/" },
           { "@type": "HighSchool", "name": "Brookwood High School", "address": { "@type": "PostalAddress", "addressLocality": "Snellville", "addressRegion": "GA" } }
         ],
         "hasOccupation": [
           { "@type": "Occupation", "name": "Data Science Student" },
-          { "@type": "Occupation", "name": "Data Analyst Intern" }
+          { "@type": "Occupation", "name": "Data Analyst Intern" },
+          { "@type": "Occupation", "name": "Data Engineering Intern" }
         ],
         "affiliation": [
           { "@type": "CollegeOrUniversity", "name": "University of Georgia" },
+          { "@type": "Organization", "name": "Wells Fargo" },
           { "@type": "Organization", "name": "BMW Manufacturing Co." },
           { "@type": "Organization", "name": "Southwire Company" },
           { "@type": "Organization", "name": "AP Web LLC", "url": "https://apweb.tech" }
@@ -384,7 +386,7 @@
           </div>
           <p class="lede">I study <strong>data science at the University of Georgia</strong>, and I'd rather build the tool than fill out the spreadsheet. Lately that means <strong>AI agents, forecasting, and small data apps</strong> that quietly save people hours every week.</p>
           <div class="status">
-            <span><span class="pulse" aria-hidden="true"></span><b>Just wrapped</b> a Data Analyst internship at BMW</span>
+            <span><span class="pulse" aria-hidden="true"></span><b>Next up:</b> Data Engineering Intern at Wells Fargo, summer 2027</span>
             <span id="clock">Athens, GA</span>
           </div>
           <div class="ctas">
@@ -467,6 +469,19 @@
       <div class="tl">
         <div class="row">
           <article class="job current">
+            <div class="when">Starting Summer 2027</div>
+            <h3 class="co">Wells Fargo</h3>
+            <div class="role">Data Engineering Intern</div>
+            <div class="loc">Charlotte, NC</div>
+            <ul>
+              <li data-t="data">Joining the 2027 Technology Summer Internship on the <span class="hl">Data Engineering</span> track.</li>
+            </ul>
+          </article>
+          <aside class="note">Next stop: Charlotte. Same idea as always, just with a lot more data.</aside>
+        </div>
+
+        <div class="row">
+          <article class="job">
             <div class="when">Aug 2026 to Dec 2026</div>
             <h3 class="co">BMW Manufacturing Co.</h3>
             <div class="role">Data Analyst Intern</div>
@@ -676,10 +691,10 @@ var REDUCE=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var fi=Math.floor(Math.random()*facts.length);
   function table(h,rows){return '<table><thead><tr><th>'+h[0]+'</th><th>'+h[1]+'</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join('')+'</tbody></table>';}
   var cells={
-    describe:{plain:'import preet\npreet.describe()',code:'<span class="k">import</span> preet\npreet.describe()',out:function(){return table(['field','value'],[['studying','B.S. Data Science, UGA'],['grad','May 2028'],['gpa','3.7'],['last_role','Data Analyst Intern, BMW'],['builds','AI agents, data apps, forecasts'],['based_in','Athens + Lilburn, GA']]);}},
+    describe:{plain:'import preet\npreet.describe()',code:'<span class="k">import</span> preet\npreet.describe()',out:function(){return table(['field','value'],[['studying','B.S. Data Science, UGA'],['grad','May 2028'],['gpa','3.7'],['last_role','Data Analyst Intern, BMW'],['next_role','Data Engineering Intern, Wells Fargo'],['builds','AI agents, data apps, forecasts'],['based_in','Athens + Lilburn, GA']]);}},
     skills:{plain:'preet.skills(top=5)',code:'preet.skills(top=<span class="y">5</span>)',out:function(){return table(['skill','used_for'],[['Python','ETL, modeling, the Airbnb tool'],['SQL','databases behind my dashboards'],['Copilot Studio','AI agents at BMW'],['Power BI / Excel','reporting and forecasting'],['SAP','workforce and product data']]);}},
     now:{plain:'preet.now()',code:'preet.now()',out:function(){var d=new Date().toLocaleDateString('en-US',{timeZone:'America/New_York',month:'long',year:'numeric'});
-      return '<span class="line"><span class="dim">as of</span> <span class="g">'+d+'</span></span><span class="line"><span class="y">status</span>   wrapped a Data Analyst internship at BMW</span><span class="line"><span class="y">next</span>     back at UGA for spring semester</span><span class="line"><span class="y">learning</span> better AI agents and forecasting</span><span class="line"><span class="y">open_to</span>  data and AI conversations</span>';}},
+      return '<span class="line"><span class="dim">as of</span> <span class="g">'+d+'</span></span><span class="line"><span class="y">status</span>   back at UGA for spring semester</span><span class="line"><span class="y">next</span>     Data Engineering Intern at Wells Fargo, summer 2027</span><span class="line"><span class="y">learning</span> better AI agents and forecasting</span><span class="line"><span class="y">open_to</span>  data and AI conversations</span>';}},
     fact:{plain:'preet.fun_fact()',code:'preet.fun_fact()',out:function(){fi=(fi+1)%facts.length;return '<span class="line g">\''+facts[fi]+'\'</span>';}}
   };
   function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/^import\b/,'<span class="k">import</span>');}

@@ -662,8 +662,6 @@ function awardsList(){
   if (hs) A.push({ key: 'hot', title: 'Hot streak', id: hs.id, detail: hs.v.v + ' wins in a row' });
   var cs = best(function(id){ var n = streak(hist.per[id], -1); return n >= 2 ? { v: n } : null; });
   if (cs) A.push({ key: 'cold', title: 'Cold streak', id: cs.id, detail: cs.v.v + ' losses in a row' });
-  var rb = best(function(id){ var n = statsOf(hist.per[id]).rebuys; return n > 0 ? { v: n } : null; });
-  if (rb) A.push({ key: 'rebuy', title: 'Rebuy king', id: rb.id, detail: rb.v.v + (rb.v.v === 1 ? ' rebuy' : ' rebuys') + ' all time' });
   var sh = best(function(id){ var st = statsOf(hist.per[id]); return st.n >= 3 && st.avg > 0 ? { v: st.avg } : null; });
   if (sh) A.push({ key: 'sharp', title: 'Sharpest', id: sh.id, detail: money(sh.v.v, true) + ' a night on average' });
   var im = best(function(id){ return { v: hist.per[id].length }; });
@@ -1114,7 +1112,7 @@ function statsView(){
       '<div class="figure"><div class="big ' + cls + '">' + (st.total === 0 ? '$0' : money(st.total, true)) + '</div><div class="meta">all time</div></div></div>' +
       '<div class="tiles">' +
       tile('Nights', String(st.n)) + tile('Average', money(st.avg, true)) + tile('Win rate', st.winRate + '%') +
-      tile('Best night', money(st.best, true)) + tile('Worst night', money(st.worst, true)) + tile('Rebuys', String(st.rebuys)) + '</div>';
+      tile('Best night', money(st.best, true)) + tile('Worst night', money(st.worst, true)) + '</div>';
     h += '</div>';
   });
   return h;
@@ -1133,7 +1131,7 @@ function playerView(pid){
   h += '<div class="card"><div class="row"><div><div class="meta">All-time result</div><div class="big ' + cls(st.total) + '">' + (st.total === 0 ? '$0' : money(st.total, true)) + '</div></div>' +
     '<div class="figure"><div class="meta">Balance now</div><div class="big ' + cls(net) + '">' + (net === 0 ? '$0' : money(Math.abs(net))) + '</div><div class="meta">' + (net > 0 ? 'is owed' : net < 0 ? 'owes' : 'all even') + '</div></div></div>' +
     '<div class="tiles">' + tile('Nights', String(st.n)) + tile('Average', money(st.avg, true)) + tile('Win rate', st.winRate + '%') +
-    tile('Best night', money(st.best, true)) + tile('Worst night', money(st.worst, true)) + tile('Rebuys', String(st.rebuys)) + '</div>';
+    tile('Best night', money(st.best, true)) + tile('Worst night', money(st.worst, true)) + '</div>';
   var mine = awardsList().filter(function(a){ return a.id === pid; });
   if (mine.length) h += '<div class="badges" aria-label="Awards">' + mine.map(function(a){ return '<span class="badge" title="' + esc(a.detail) + '">★ ' + esc(a.title) + '</span>'; }).join('') + '</div>';
   h += '</div>';
@@ -1154,7 +1152,7 @@ function playerView(pid){
     list.forEach(function(x){
       var s = hist.sessions[x.idx]; runT += x.net;
       h += '<tr><td><button class="nightlink" data-a="gonight" data-sid="' + esc(x.sid) + '">' + esc(s.title || dateLabel(s.date)) + '</button>' +
-        '<span class="sm">' + (s.title ? esc(dateLabel(s.date)) + ' \u2022 ' : '') + x.buys + (x.buys === 1 ? ' buy-in' : ' buy-ins') + '</span></td>' +
+        '<span class="sm">' + esc([s.title ? dateLabel(s.date) : '', s.createdAt ? new Date(s.createdAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : ''].filter(Boolean).join(' \u2022 ')) + '</span></td>' +
         '<td>' + money(x.inn) + '</td><td>' + money(x.inn + x.net) + '</td>' +
         '<td class="' + cls(x.net) + '"><b>' + money(x.net, true) + '</b></td><td class="' + cls(runT) + '">' + money(runT, true) + '</td></tr>';
     });

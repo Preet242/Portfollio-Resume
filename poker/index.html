@@ -937,8 +937,8 @@ function settingsView(){
 }
 
 /* ---------- views ---------- */
-// Payout day: graduation, May 2028. Change this date if the day is set.
-var PAYOUT = { y: 2028, m: 5, d: 1, label: 'graduation, May 2028' };
+// Payout day: UGA undergraduate commencement, Fri May 5, 2028.
+var PAYOUT = { y: 2028, m: 5, d: 5, label: 'UGA graduation, Fri, May 5, 2028' };
 function payoutCountdown(){
   var now = new Date(), a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   var b = new Date(PAYOUT.y, PAYOUT.m - 1, PAYOUT.d);

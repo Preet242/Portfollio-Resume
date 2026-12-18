@@ -47,6 +47,7 @@ button,input,select{font:inherit;color:inherit}
 .logo{width:34px;height:34px;flex:none}
 .top h1{white-space:nowrap;font-size:38px;color:var(--gold);text-transform:uppercase;letter-spacing:.03em;text-shadow:0 2px 0 #000}
 .pill{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule);color:var(--muted);white-space:nowrap}
+.night .added{font-size:12px;opacity:.8}
 .night .who{font-size:13px;color:var(--ink,#e8dcc4);opacity:.85;margin-top:3px;line-height:1.35}
 .bk{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
 .bk:first-child{border-top:0}
@@ -963,11 +964,20 @@ function nightsView(){
     h += '<button class="night" data-a="open" data-sid="' + esc(s.id) + '"><div class="row"><div><div class="nm">' +
       esc(s.title || dateLabel(s.date)) + '</div><div class="meta">' + (s.title ? esc(dateLabel(s.date)) + ' \u2022 ' : '') +
       t.n + (t.n === 1 ? ' player, ' : ' players, ') + money(t.inn) + ' in' + '</div>' +
+      (s.createdAt ? '<div class="meta added">Added ' + esc(addedLabel(s.createdAt, true)) + '</div>' : '') +
       (who.length ? '<div class="who">' + esc(who.join(', ')) + '</div>' : '') + '</div><span class="tag ' + s.status + '">' + (s.status === 'open' ? 'Open' : 'Finished') + '</span></div></button>';
   });
   return h;
 }
 
+// when a night was added, e.g. "Dec 15, 2026 at 7:42 PM"
+function addedLabel(ms, short){
+  if (!ms) return '';
+  var d = new Date(ms); if (isNaN(d)) return '';
+  var day = d.toLocaleDateString(undefined, short ? { month: 'short', day: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  var time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return day + (short ? ', ' : ' at ') + time;
+}
 function sessionView(s){
   var t = totals(s), open = s.status === 'open';
   var h = '<button class="btn quiet back" data-a="back">\u2039 All nights</button>';
@@ -980,6 +990,7 @@ function sessionView(s){
   } else {
     h += '<div class="row"><div><h2 style="margin-top:6px">' + esc(s.title || dateLabel(s.date)) + '</h2>' +
       (s.title ? '<div class="meta">' + esc(dateLabel(s.date)) + '</div>' : '') +
+      (s.createdAt ? '<div class="meta">Added ' + esc(addedLabel(s.createdAt)) + '</div>' : '') +
       '<button class="btn quiet small" data-a="editnight" style="margin-left:-10px">Rename</button></div>' +
       '<span class="tag ' + s.status + '">' + (open ? 'Open' : 'Finished') + '</span></div>';
   }

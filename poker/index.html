@@ -134,8 +134,9 @@ label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var
   box-shadow:0 3px 0 rgba(0,0,0,.45);
 }
 .chip:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
-.chip.c10{--c:#d9d0bd;color:#1a1208}
-.chip.c25{--c:#2f8a57}.chip.c50{--c:#b3262c}.chip.c100{--c:#111}
+.chip.c5{--c:#b3262c}.chip.c10{--c:#2b5fae}
+.chip.c20{--c:#d6a92b;color:#1a1208}.chip.c50{--c:#d0662a}.chip.c100{--c:#111}
+@media (max-width:520px){ .chips{gap:8px} .chip{width:52px;height:52px;font-size:16px} }
 .cash{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:end;margin-top:6px}
 .cash .net{font:800 26px var(--display);padding-bottom:8px;white-space:nowrap}
 .foot{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
@@ -282,7 +283,7 @@ label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px;color:var
 
 /* ---------- constants & helpers ---------- */
 var KEY = 'poker-night-ledger-v1';
-var QUICK = [10, 25, 50, 100];              // fixed buy-in amounts, in dollars
+var QUICK = [5, 10, 20, 50, 100];              // fixed buy-in amounts, in dollars
 var COLS = ['players', 'sessions', 'payments'];
 var PALETTE = ['#7aa7f0', '#e8b64c', '#c59bf2', '#4fd0d6', '#f29b5c', '#f08cc4', '#b6d65c', '#efe7d6', '#ff7b7f', '#6fd59b'];
 var CROWN = '<svg class="crown" viewBox="0 0 24 24" role="img" aria-label="Leader"><path fill="#e8b64c" d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z"/><rect x="5" y="20" width="14" height="2" rx="1" fill="#f3d27a"/></svg>';

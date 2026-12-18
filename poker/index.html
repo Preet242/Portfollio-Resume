@@ -641,7 +641,8 @@ function statsOf(list){
   return {
     n: n, total: total, avg: n ? Math.round(total / n) : 0, winRate: n ? Math.round(wins / n * 100) : 0,
     best: n ? Math.max.apply(null, nets) : 0, worst: n ? Math.min.apply(null, nets) : 0,
-    rebuys: sum(list.map(function(x){ return Math.max(0, x.buys - 1); })), streak: streakOf(list)
+    rebuys: sum(list.map(function(x){ return Math.max(0, x.buys - 1); })), streak: streakOf(list),
+    bought: sum(list.map(function(x){ return x.inn; }))
   };
 }
 function headToHead(a, b){
@@ -1183,7 +1184,7 @@ function statsView(){
     h += '<div class="card tap" data-a="player" data-pid="' + esc(id) + '"><div class="row"><div><div class="nm"><button class="namebtn" data-a="player" data-pid="' + esc(id) + '">' + esc(pname(id)) + '</button></div><div class="meta">' + esc(skText) + '</div></div>' +
       '<div class="figure"><div class="big ' + cls + '">' + (st.total === 0 ? '$0' : money(st.total, true)) + '</div><div class="meta">all time</div></div></div>' +
       '<div class="tiles">' +
-      tile('Nights', String(st.n)) + tile('Average', money(st.avg, true)) + tile('Win rate', st.winRate + '%') +
+      tile('Total buy-in', money(st.bought)) + tile('Nights', String(st.n)) + tile('Average', money(st.avg, true)) + tile('Win rate', st.winRate + '%') +
       tile('Best night', money(st.best, true)) + tile('Worst night', money(st.worst, true)) + '</div>';
     h += '</div>';
   });
@@ -1202,7 +1203,7 @@ function playerView(pid){
     '<p class="sub">Every night ' + esc(p.name) + ' played, oldest first.</p>';
   h += '<div class="card"><div class="row"><div><div class="meta">All-time result</div><div class="big ' + cls(st.total) + '">' + (st.total === 0 ? '$0' : money(st.total, true)) + '</div></div>' +
     '<div class="figure"><div class="meta">Balance now</div><div class="big ' + cls(net) + '">' + (net === 0 ? '$0' : money(Math.abs(net))) + '</div><div class="meta">' + (net > 0 ? 'is owed' : net < 0 ? 'owes' : 'all even') + '</div></div></div>' +
-    '<div class="tiles">' + tile('Nights', String(st.n)) + tile('Average', money(st.avg, true)) + tile('Win rate', st.winRate + '%') +
+    '<div class="tiles">' + tile('Total buy-in', money(st.bought)) + tile('Nights', String(st.n)) + tile('Average', money(st.avg, true)) + tile('Win rate', st.winRate + '%') +
     tile('Best night', money(st.best, true)) + tile('Worst night', money(st.worst, true)) + '</div>';
   var mine = awardsList().filter(function(a){ return a.id === pid; });
   if (mine.length) h += '<div class="badges" aria-label="Awards">' + mine.map(function(a){ return '<span class="badge" title="' + esc(a.detail) + '">★ ' + esc(a.title) + '</span>'; }).join('') + '</div>';
